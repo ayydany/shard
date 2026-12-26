@@ -10,8 +10,16 @@ Item {
     width: 420
     height: 480
 
-    function task(id, extra) {
-        return Object.assign({ id, plain: id, html: id, done: false, links: [], tags: [], children: [], date: null }, extra);
+    function heading(text) {
+        return { type: "heading", text };
+    }
+
+    function task(id, extra, inbox = "personal") {
+        return { type: "task", inbox, tag: "", task: item(id, extra) };
+    }
+
+    function item(id, extra) {
+        return Object.assign({ id, plain: id, html: id, text: id, done: false, links: [], tags: [], children: [], date: null }, extra);
     }
 
     QtObject {
@@ -23,9 +31,11 @@ Item {
         property string tab: "personal"
         property var content: null
 
-        function run(args, done) {
-            calls.push(args.join(" "));
-            done?.();
+        readonly property Actions actions: Actions {
+            send: (args, done) => {
+                buddy.calls.push(args.join(" "));
+                done?.("Undo with: obsidian-buddy undo tok1");
+            }
         }
         function reload() {}
         function setTab(name) {
@@ -60,32 +70,77 @@ Item {
 
         function init() {
             buddy.calls = [];
+            buddy.actions.forgetUndo();
+            buddy.expanded = false;
             buddy.tab = "personal";
-            buddy.content = { inboxes: [
-                { profile: "personal", url: "", due: 1, completed: 1, groups: [
-                    { label: "Today", tasks: [window.task("a"), window.task("b", { done: true })] },
-                    { label: "Tomorrow", tasks: [window.task("c", { children: [window.task("c1")] })] }
+            buddy.content = { profile: { choice: "launchpad", launchpad: "personal" }, tabs: [
+                { name: "today", kind: "list", label: "Today", count: 1, empty: "", inboxes: [{ name: "personal", label: "Personal" }, { name: "work", label: "Work" }], rows: [
+                    window.heading("Today"), window.task("t"), { type: "link", text: "Nothing yet", icon: "document-edit", action: "Write", tab: "journal" }
                 ] },
-                { profile: "work", url: "", due: 0, completed: 0, groups: [] }
-            ], attention: { error: null, checked: null, items: [
-                { key: "journal-1", level: "warning", plain: "Write", html: "Write" },
-                { key: "iuc", level: "danger", plain: "Pay", html: "Pay" }
-            ] }, journal: [
-                { date: "2026-12-26", label: "Today", url: "x", paragraphs: [] },
-                { date: "2026-12-25", label: "Yesterday", url: null, paragraphs: ["Ate cake"] }
+                { name: "personal", kind: "list", label: "Personal", count: 0, url: "x", completed: 1, empty: "", inboxes: [{ name: "personal", label: "Personal" }], rows: [
+                    window.heading("Today"), window.task("a"), window.task("b", { done: true }),
+                    window.heading("Tomorrow"), window.task("c", { children: [window.item("c1")] })
+                ] },
+                { name: "reminders", kind: "list", label: "Reminders", count: 2, empty: "", rows: [
+                    { type: "note", text: "Obsidian is closed." },
+                    { type: "reminder", key: "journal-1", level: "warning", html: "Write", journal: true },
+                    { type: "reminder", key: "iuc", level: "danger", html: "Pay", journal: false },
+                    { type: "reminder", key: null, level: "danger", html: "Old", journal: false }
+                ] },
+                { name: "journal", kind: "journal", label: "Journal", count: 0, days: [
+                    { date: "2026-12-26", label: "Today", url: "x", paragraphs: [] },
+                    { date: "2026-12-25", label: "Yesterday", url: null, paragraphs: ["Ate cake"] }
+                ] }
             ] };
             wait(50); // let the list lay out
         }
 
         function test_add() {
+            buddy.expanded = true;
+            wait(20);
             const field = find("field");
-            verify(field.activeFocus, "the field has focus straight away");
+            verify(field.activeFocus, "opening it puts the cursor in the field");
+            verify(!find("addDay"), "nothing to choose before there is a task");
             field.text = "  -buy it's milk ";
+            verify(!find("addInbox"), "only one inbox here");
             keyClick(Qt.Key_Return);
             compare(buddy.calls, ["add --profile personal --date today -- -buy it's milk"]);
             compare(field.text, "");
             keyClick(Qt.Key_Return);
             compare(buddy.calls.length, 1);
+        }
+
+        function test_add_on_another_day_to_another_inbox() {
+            buddy.tab = "today";
+            const field = find("field");
+            field.text = "Plan";
+            wait(50);
+            mouseClick(find("addDay", 1));
+            mouseClick(find("addInbox", 1));
+            verify(field.activeFocus, "Enter still works after choosing");
+            keyClick(Qt.Key_Return);
+            compare(buddy.calls, ["add --profile work --date tomorrow -- Plan"]);
+            field.text = "Next";
+            verify(find("addDay", 0).checked, "the day starts over");
+            keyClick(Qt.Key_Escape);
+            compare(field.text, "");
+        }
+
+        function test_sidebar_makes_room_for_names() {
+            const narrow = find("tab").width;
+            window.width = 800;
+            wait(50);
+            verify(find("tab").width > narrow * 3);
+            window.width = 420;
+        }
+
+        function test_today_page() {
+            buddy.tab = "today";
+            wait(50);
+            mouseClick(find("check"));
+            compare(buddy.calls, ["done --profile personal t"]);
+            mouseClick(find("go"));
+            compare(buddy.tab, "journal");
         }
 
         function test_tick_and_untick() {
@@ -105,41 +160,126 @@ Item {
             compare(find("list").count, 5);
         }
 
-        function test_move() {
-            mouseClick(find("more", 0));
+        function menu(row, text) {
+            mouseClick(find("more", row));
             wait(200);
-            keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Return);
-            compare(buddy.calls, ["move --profile personal a tomorrow"]);
-            wait(400); // the closing menu still takes clicks
+            const choice = findIn(window.Window.contentItem, null, item => item.text === text && item.highlighted !== undefined);
+            verify(choice, `the menu has “${text}”`);
+            mouseClick(choice);
+            wait(300); // the closing menu still takes clicks
         }
 
-        function test_clear_and_empty_profile() {
+        function test_move() {
+            menu(0, "Move to Tomorrow");
+            compare(buddy.calls, ["move --profile personal a tomorrow"]);
+        }
+
+        function test_move_to_a_date() {
+            menu(0, "Move to a date…");
+            const next = findIn(window.Window.contentItem, "nextMonth");
+            verify(next, "the calendar is open");
+            mouseClick(next);
+            wait(50);
+            const first = findIn(window.Window.contentItem, "date", item => item.model.day === 15 && item.opacity === 1);
+            mouseClick(first);
+            const today = new Date();
+            const due = new Date(today.getFullYear(), today.getMonth() + 1, 15);
+            compare(buddy.calls, [`move --profile personal a ${Qt.formatDate(due, "yyyy-MM-dd")}`]);
+            wait(400);
+        }
+
+        function findIn(item, name, test = () => true) {
+            if ((name === null || item.objectName === name) && item.visible && test(item)) {
+                return item;
+            }
+            for (const child of item.children) {
+                const found = findIn(child, name, test);
+                if (found) {
+                    return found;
+                }
+            }
+            return null;
+        }
+
+        function test_edit_survives_a_refresh() {
+            menu(0, "Edit");
+            const field = find("editField");
+            verify(field.activeFocus);
+            compare(field.text, "a");
+            keyClick(Qt.Key_End);
+            keyClick("b");
+            buddy.content = Object.assign({}, buddy.content, { tabs: buddy.content.tabs.map(tab => Object.assign({}, tab, { rows: tab.rows?.slice() })) });
+            wait(50);
+            compare(find("editField").text, "ab");
+            verify(find("editField").activeFocus);
+            keyClick(Qt.Key_Return);
+            compare(buddy.calls, ["edit --profile personal -- a ab"]);
+            verify(!find("editField"));
+        }
+
+        function test_edit_can_be_left() {
+            menu(0, "Edit");
+            keyClick("x");
+            keyClick(Qt.Key_Escape);
+            verify(!find("editField"));
+            compare(buddy.calls, []);
+        }
+
+        function test_delete_and_undo() {
+            menu(0, "Delete");
+            compare(buddy.calls, ["delete --profile personal a"]);
+            compare(find("undoText").text, "Deleted “a”");
+            mouseClick(find("undo"));
+            compare(buddy.calls[1], "undo tok1");
+            verify(!find("undo"));
+        }
+
+        function test_subtasks_cannot_move() {
+            mouseClick(find("expand"));
+            wait(50);
+            mouseClick(find("more", 3));
+            wait(200);
+            const has = text => findIn(window.Window.contentItem, null, item => item.text === text && item.highlighted !== undefined) !== null;
+            verify(has("Edit") && has("Delete"));
+            verify(!has("Move to Today") && !has("Move to a date…"));
+            keyClick(Qt.Key_Escape);
+            wait(300);
+            mouseClick(find("expand"));
+        }
+
+        function test_a_new_change_replaces_the_undo() {
+            menu(0, "Delete");
+            verify(find("undo"));
+            mouseClick(find("check"));
+            verify(!find("undo"));
+        }
+
+        function test_empty_day() {
+            const rows = [{ type: "clear", text: "All clear" }, window.heading("Meanwhile"), { type: "story", icon: "x", html: "Remember" }];
+            buddy.content = { profile: { choice: "", launchpad: "" }, tabs: [{ name: "today", kind: "list", label: "Today", count: 0, empty: "", inboxes: [], rows }] };
+            wait(50);
+            compare(find("clearText").text, "All clear");
+        }
+
+        function test_clear() {
             mouseClick(find("clear"));
             compare(buddy.calls, ["clear --profile personal"]);
-            buddy.setTab("work");
-            compare(find("list").count, 0);
+            buddy.tab = "today";
             verify(!find("clear"));
         }
 
         function test_reminders() {
-            compare(find("tab", 2).text, "Reminders (2)");
+            compare(find("tab", 2).text, "Reminders");
+            compare(find("badge", 1).text, "2");
             mouseClick(find("tab", 2));
             wait(50);
             verify(!find("field"));
+            compare(find("note").text, "Obsidian is closed.");
+            verify(!find("dismiss", 2));
             mouseClick(find("dismiss", 1));
             compare(buddy.calls, ["dismiss -- iuc"]);
             mouseClick(find("write"));
             compare(buddy.tab, "journal");
-        }
-
-        function test_closed_obsidian() {
-            buddy.content = Object.assign({}, buddy.content, { attention: { error: "Obsidian is closed.", checked: "Sat 21:40", items: buddy.content.attention.items } });
-            buddy.tab = "attention";
-            wait(50);
-            compare(find("stale").text, "Obsidian is closed. Last checked Sat 21:40.");
-            verify(!find("dismiss"));
         }
 
         function test_journal() {
@@ -160,6 +300,46 @@ Item {
             mouseClick(find("save"));
             compare(buddy.calls[1], "journal --date 2026-12-25 -- Late");
             mouseClick(find("day", 0));
+        }
+
+        function test_work_profile() {
+            // The remembered tab does not exist here, so the first one shows.
+            buddy.content = { profile: { choice: "work", launchpad: "personal" }, tabs: [
+                { name: "work", kind: "list", label: "Tasks", count: 1, url: "", completed: 0, empty: "", inboxes: [{ name: "work", label: "Work" }], rows: [window.task("w", {}, "work")] },
+                { name: "sessions", kind: "list", label: "Sessions", count: 1, empty: "", rows: [
+                    { type: "session", title: "Thing", next: "Merge it", links: [{ label: "Open note", url: "obsidian://x" }, { label: "app#7", url: "https://x" }] }
+                ] }
+            ] };
+            wait(50);
+            mouseClick(find("check"));
+            compare(buddy.calls, ["done --profile work w"]);
+            mouseClick(find("tab", 1));
+            wait(50);
+            compare(find("list").count, 1);
+            compare(find("link", 1).text, "app#7");
+        }
+
+        function test_unsaved_journal_text_survives_a_refresh() {
+            buddy.tab = "journal";
+            wait(50);
+            find("editor").text = "Half a thought";
+            buddy.content = Object.assign({}, buddy.content);
+            buddy.tab = "personal";
+            buddy.tab = "journal";
+            wait(50);
+            compare(find("editor").text, "Half a thought");
+            find("editor").clear();
+        }
+
+        function test_profile_menu() {
+            mouseClick(find("profile"));
+            wait(200);
+            for (let i = 0; i < 3; i++) {
+                keyClick(Qt.Key_Down);
+            }
+            keyClick(Qt.Key_Return);
+            compare(buddy.calls, ["profile work"]);
+            wait(400);
         }
     }
 }

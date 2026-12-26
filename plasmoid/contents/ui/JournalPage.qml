@@ -9,16 +9,17 @@ import org.kde.plasma.components as PlasmaComponents
 ColumnLayout {
     id: view
 
-    required property var buddy
+    required property var actions
+    required property var tab
     property int dayIndex: 0
-    readonly property var days: buddy.content?.journal ?? []
+    readonly property var days: tab?.days ?? []
     readonly property var day: days[dayIndex] ?? null
 
     spacing: Kirigami.Units.smallSpacing
 
     function submit() {
         if (editor.text.trim() && day) {
-            buddy.run(["journal", "--date", day.date, "--", editor.text], () => editor.clear());
+            actions.writeJournal(day.date, editor.text, () => editor.clear());
         }
     }
 
@@ -27,9 +28,6 @@ ColumnLayout {
     }
 
     RowLayout {
-        Layout.margins: Kirigami.Units.smallSpacing
-        Layout.bottomMargin: 0
-
         Repeater {
             model: view.days
 
@@ -53,9 +51,7 @@ ColumnLayout {
 
     PlasmaComponents.ScrollView {
         Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.preferredHeight: Kirigami.Units.gridUnit * 5
-        Layout.rightMargin: Kirigami.Units.smallSpacing
 
         PlasmaComponents.TextArea {
             id: editor
@@ -74,8 +70,7 @@ ColumnLayout {
     }
 
     RowLayout {
-        Layout.leftMargin: Kirigami.Units.largeSpacing
-        Layout.rightMargin: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.smallSpacing
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
@@ -107,7 +102,7 @@ ColumnLayout {
 
         PlasmaComponents.Label {
             bottomPadding: Kirigami.Units.largeSpacing
-            leftPadding: Kirigami.Units.largeSpacing
+            leftPadding: Kirigami.Units.smallSpacing
             linkColor: Kirigami.Theme.linkColor
             objectName: "entry"
             opacity: view.day?.paragraphs.length ? 1 : 0.6

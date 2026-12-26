@@ -2,9 +2,9 @@
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
   <kcfgfile name=""/>
   <group name="General">
-    <!-- personal, work, attention or journal -->
+    <!-- The name of the open tab. The first one shows if it is not there. -->
     <entry name="tab" type="String">
-      <default>personal</default>
+      <default>today</default>
     </entry>
     <!-- Empty means the icon that comes with the widget. -->
     <entry name="icon" type="String">
