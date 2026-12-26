@@ -37,7 +37,7 @@ Type=Application
 Name=Shard
 Comment=Tasks, reminders and journal from your vault
 Exec=env QT_WAYLAND_DISABLED_INTERFACES=xdg_toplevel_icon_manager_v1 /usr/bin/qml6 "$installed/ui/App.qml"
-Icon=$installed/icons/shard-symbolic.svg
+Icon=$installed/icons/shard.svg
 Categories=Utility;
 Keywords=todo;inbox;tasks;journal;vault;
 SingleMainWindow=true

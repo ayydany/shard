@@ -72,7 +72,7 @@ RowLayout {
                 color: Kirigami.Theme.highlightedTextColor
                 height: width
                 isMask: true
-                source: "checkmark-symbolic"
+                source: "dialog-ok-apply"
                 visible: parent.box.checked
                 width: Math.round(parent.width * 0.75)
             }
