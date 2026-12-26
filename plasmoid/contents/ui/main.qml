@@ -13,7 +13,7 @@ PlasmoidItem {
     readonly property string tab: Plasmoid.configuration.tab
 
     Plasmoid.icon: Plasmoid.configuration.icon || "view-task"
-    toolTipMainText: "Obsidian Buddy"
+    toolTipMainText: "Shard"
     toolTipSubText: {
         const lines = content?.bar.summary ?? [];
         const more = lines.length > 8 ? [`and ${lines.length - 8} more`] : [];
@@ -39,11 +39,11 @@ PlasmoidItem {
     }
 
     compactRepresentation: PanelButton {
-        buddy: root
+        shard: root
         vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     }
 
-    fullRepresentation: BuddyView {
-        buddy: root
+    fullRepresentation: ShardView {
+        shard: root
     }
 }

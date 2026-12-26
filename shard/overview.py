@@ -1,4 +1,4 @@
-"""What the buddy shows on this machine: its tabs, and its place in the panel.
+"""What the shard shows on this machine: its tabs, and its place in the panel.
 
 The profile is decided here and nowhere else. A tab is either the journal or a
 list of rows, and each row says what `type` it is: heading, task, reminder,
@@ -11,7 +11,7 @@ import json
 import os
 from pathlib import Path
 
-from . import BuddyError, days, obsidian
+from . import ShardError, days, obsidian
 from .inbox import Inbox
 from .journal import Journal
 from .sessions import work_sessions
@@ -30,7 +30,7 @@ CHOICES = [FOLLOW, *PROFILES]
 
 
 def _settings() -> Path:
-    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "obsidian-buddy.json"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "shard.json"
 
 
 def profile_choice() -> str:
@@ -43,7 +43,7 @@ def profile_choice() -> str:
 
 def choose_profile(choice: str) -> None:
     if choice not in CHOICES:
-        raise BuddyError(f"Choose one of: {', '.join(CHOICES)}.")
+        raise ShardError(f"Choose one of: {', '.join(CHOICES)}.")
     _settings().parent.mkdir(parents=True, exist_ok=True)
     write_text(_settings(), json.dumps({"profile": choice}) + "\n")
 

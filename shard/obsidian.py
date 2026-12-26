@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import BuddyError
+from . import ShardError
 from .markup import render
 from .vault import read_text, state_dir, write_text
 
@@ -36,7 +36,7 @@ try {
     const gaming = await GamingModel.load(dv, { now, pages: prepared.games });
     const { heading, memory, focus, fact } = await DailyBriefing.load(dv, { now, gaming, prepared });
     briefing = { heading, memory, focus, fact };
-} catch (error) { console.warn("Obsidian Buddy: no briefing", error); }
+} catch (error) { console.warn("Shard: no briefing", error); }
 return JSON.stringify({ reminders: notifications, profile, briefing });
 """
 
@@ -47,14 +47,14 @@ def _ask(vault: Path, code: str):
         result = subprocess.run([command, f"vault={vault.name}", "eval", f"code={code}"],
                                 capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
-        raise BuddyError("Obsidian did not answer.") from None
+        raise ShardError("Obsidian did not answer.") from None
     answer = result.stdout.strip()
     if "unable to find Obsidian" in answer + result.stderr:
-        raise BuddyError("Obsidian is closed.")
+        raise ShardError("Obsidian is closed.")
     try:
         return json.loads(answer[answer.index("=>") + 2:])
     except ValueError:
-        raise BuddyError("Obsidian could not work out your reminders.") from None
+        raise ShardError("Obsidian could not work out your reminders.") from None
 
 
 def _cache() -> Path:
@@ -74,7 +74,7 @@ def load(vault: Path, max_age: float, now: float | None = None) -> dict:
         cached["tried"] = now
         try:
             cached.update(_ask(vault, FACTS), time=now, error=None)
-        except BuddyError as error:
+        except ShardError as error:
             cached["error"] = str(error)
         write_text(_cache(), json.dumps(cached))
     reminders = [
@@ -109,5 +109,5 @@ if (item) await AttentionModel.dismiss(item);
 return JSON.stringify(Boolean(item));
 """
     if not _ask(vault, code):
-        raise BuddyError("That reminder is already gone.")
+        raise ShardError("That reminder is already gone.")
     forget()

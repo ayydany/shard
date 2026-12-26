@@ -12,12 +12,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from buddy import BuddyError, days, desktop, hooks, obsidian, overview, sessions, swiftbar  # noqa: E402
-from buddy.cli import main  # noqa: E402
-from buddy.inbox import Inbox  # noqa: E402
-from buddy.journal import Journal  # noqa: E402
-from buddy.markup import render  # noqa: E402
-from buddy.undo import undo  # noqa: E402
+from shard import ShardError, days, desktop, hooks, obsidian, overview, sessions, swiftbar  # noqa: E402
+from shard.cli import main  # noqa: E402
+from shard.inbox import Inbox  # noqa: E402
+from shard.journal import Journal  # noqa: E402
+from shard.markup import render  # noqa: E402
+from shard.undo import undo  # noqa: E402
 
 TODAY = dt.date(2026, 12, 26)
 NOTE = """---
@@ -65,7 +65,7 @@ class Case(unittest.TestCase):
         self.note = self.vault / "00 Inbox/Personal Inbox.md"
         self.note.write_text(NOTE)
         (self.vault / "00 Inbox/Work Inbox.md").write_text("# Inbox\n")
-        env = {"XDG_STATE_HOME": str(self.root / "state"), "XDG_CONFIG_HOME": str(self.root / "config"), "OBSIDIAN_BUDDY_VAULT": str(self.vault),
+        env = {"XDG_STATE_HOME": str(self.root / "state"), "XDG_CONFIG_HOME": str(self.root / "config"), "SHARD_VAULT": str(self.vault),
                "CLAUDE_CONFIG_DIR": str(self.root / "claude")}
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
@@ -101,7 +101,7 @@ class InboxTest(Case):
     def test_changed_task_is_refused(self):
         task = self.id("Old task")
         self.note.write_text(NOTE.replace("Old task", "Old task, reworded"))
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             self.inbox.set_done(task, True)
 
     def test_add_to_existing_section(self):
@@ -136,7 +136,7 @@ class InboxTest(Case):
         child = self.tasks()[-1]["children"][0]["id"]
         self.inbox.edit(child, "Kid")
         self.assertIn("\t- [ ] Kid\n\t\tA detail line", self.note.read_text())
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             self.inbox.edit(self.id("Old task"), "  ")
 
     def test_delete_and_undo(self):
@@ -148,7 +148,7 @@ class InboxTest(Case):
         self.note.write_text(linted)
         undo(token)
         self.assertEqual(self.note.read_text(), NOTE.replace("title: Inbox", "title: Inbox\ndate_modified: now"))
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             undo(token)
 
     def test_delete_a_subtask(self):
@@ -159,12 +159,12 @@ class InboxTest(Case):
         token = self.inbox.delete(self.id("Old task"))
         changed = self.note.read_text() + "- [ ] Synced in\n"
         self.note.write_text(changed)
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             undo(token)
         self.assertEqual(self.note.read_text(), changed)
         first = self.inbox.delete(self.id("Parent"))
         self.inbox.set_done(self.id("Same"), True)
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             undo(first)
 
     def test_clear(self):
@@ -180,7 +180,7 @@ class InboxTest(Case):
         self.assertEqual([p.name for p in self.note.parent.glob(".*")], [])
 
     def test_retries_when_the_note_changes_mid_edit(self):
-        from buddy import vault
+        from shard import vault
         real, calls = vault.read_text, []
 
         def racing(path):
@@ -199,7 +199,7 @@ class InboxTest(Case):
         self.assertEqual(days.parse("tomorrow", TODAY), dt.date(2026, 12, 27))
         self.assertEqual(days.parse("Monday", TODAY), dt.date(2026, 12, 28))
         self.assertEqual(days.parse("saturday", TODAY), dt.date(2027, 1, 2))
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             days.parse("someday", TODAY)
 
     def test_markup(self):
@@ -271,16 +271,16 @@ class JournalTest(Case):
 
     def test_refuses_what_it_cannot_do_safely(self):
         self.configure("gggg-[W]ww")
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             Journal(self.vault).add("x", TODAY)
         self.configure()
         (self.vault / "Template.md").write_text("<% tp.date.now() %>")
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             Journal(self.vault).add("x", TODAY)
         self.assertFalse(self.day.exists())
         self.day.parent.mkdir(parents=True)
         self.day.write_text("# No section\n")
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             Journal(self.vault).add("x", TODAY)
         self.assertEqual(self.day.read_text(), "# No section\n")
 
@@ -299,7 +299,7 @@ class ObsidianTest(Case):
             obsidian.load(self.vault, 300, now=1200)
             self.assertEqual(ask.call_count, 1)
         self.assertEqual([item["plain"] for item in first["reminders"]], ["IUC overdue", "Yuki backup due"])
-        with mock.patch.object(obsidian, "_ask", side_effect=BuddyError("Obsidian is closed.")) as ask:
+        with mock.patch.object(obsidian, "_ask", side_effect=ShardError("Obsidian is closed.")) as ask:
             later = obsidian.load(self.vault, 300, now=1400)
             obsidian.load(self.vault, 300, now=1410)
             self.assertEqual(ask.call_count, 1)
@@ -315,7 +315,7 @@ class ObsidianTest(Case):
         with mock.patch.object(obsidian, "_ask", return_value=self.FACTS):
             found = obsidian.load(self.vault, 300, now=noon)["briefing"]
         self.assertEqual((sorted(found), found["memory"]["plain"]), (["heading", "memory"], "See b"))
-        with mock.patch.object(obsidian, "_ask", side_effect=BuddyError("Obsidian is closed.")):
+        with mock.patch.object(obsidian, "_ask", side_effect=ShardError("Obsidian is closed.")):
             self.assertTrue(obsidian.load(self.vault, 300, now=noon + 3600)["briefing"])
             self.assertEqual(obsidian.load(self.vault, 300, now=noon + 86400)["briefing"], {})
 
@@ -326,11 +326,11 @@ class ObsidianTest(Case):
         with answer('=> [{"text": "a => b"}]\n'):
             self.assertEqual(obsidian._ask(self.vault, ""), [{"text": "a => b"}])
         for bad in ("The CLI is unable to find Obsidian. Please", "Error: cJS is not defined", "=> undefined"):
-            with answer(bad), self.assertRaises(BuddyError):
+            with answer(bad), self.assertRaises(ShardError):
                 obsidian._ask(self.vault, "")
 
     def test_dismiss_quotes_the_key(self):
-        with mock.patch.object(obsidian, "_ask", return_value=False) as ask, self.assertRaises(BuddyError):
+        with mock.patch.object(obsidian, "_ask", return_value=False) as ask, self.assertRaises(ShardError):
             obsidian.dismiss(self.vault, 'x"); evil("')
         self.assertIn('=== "x\\"); evil(\\""', ask.call_args[0][1])
 
@@ -359,7 +359,7 @@ class BarTest(Case):
         self.assertEqual(tabs("launchpad", "work"), work)
         self.assertEqual(tabs("personal", "work"), personal)
         self.assertEqual([label for _, label in tabs("both")], ["Today", "Personal", "Work", "Reminders", "Journal"])
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             overview.choose_profile("home")
 
     def rows(self, *args):
@@ -499,7 +499,7 @@ class SessionTest(Case):
             self.assertEqual(sessions.live_sessions(), {})
 
     def test_session_id_cannot_leave_the_state_folder(self):
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             self.fire("Stop", session="../../../etc/passwd")
 
     def test_hook_is_silent_even_on_bad_input(self):
@@ -563,7 +563,7 @@ class SettingsTest(Case):
         path = self.root / "claude/settings.json"
         path.parent.mkdir()
         path.write_text("{ nope")
-        with self.assertRaises(BuddyError):
+        with self.assertRaises(ShardError):
             hooks.update(True)
         self.assertEqual(path.read_text(), "{ nope")
 
@@ -579,7 +579,7 @@ class DesktopTest(unittest.TestCase):
 
     def test_notification_url(self):
         self.assertEqual(desktop.swiftbar_urls("A & B", "Wants to use Bash")[1],
-                         "swiftbar://notify?name=obsidian-buddy&title=A%20%26%20B&body=Wants%20to%20use%20Bash")
+                         "swiftbar://notify?name=shard&title=A%20%26%20B&body=Wants%20to%20use%20Bash")
 
 
 if __name__ == "__main__":

@@ -8,23 +8,23 @@ import org.kde.plasma.components as PlasmaComponents
 MouseArea {
     id: button
 
-    required property var buddy
+    required property var shard
     property bool vertical: false
     property int turn: 0
-    readonly property var settings: buddy.settings
-    readonly property var bar: buddy.content?.bar ?? { items: [], now: false, count: 0, level: "idle" }
+    readonly property var settings: shard.settings
+    readonly property var bar: shard.content?.bar ?? { items: [], now: false, count: 0, level: "idle" }
     readonly property string itemsKey: JSON.stringify(bar.items)
     readonly property bool showText: bar.items.length > 0 && !vertical
         && (settings.showTask === "always" || settings.showTask === "today" && bar.now)
     readonly property bool takesTurns: showText && settings.rotate && bar.items.length > 1
 
-    Accessible.name: showText ? `Obsidian Buddy: ${label.text}` : "Obsidian Buddy"
+    Accessible.name: showText ? `Shard: ${label.text}` : "Shard"
     Accessible.role: Accessible.Button
     Layout.minimumWidth: vertical ? 0 : row.implicitWidth
     Layout.preferredWidth: Layout.minimumWidth
     hoverEnabled: true
     onItemsKeyChanged: turn = 0
-    onClicked: buddy.expanded = !buddy.expanded
+    onClicked: shard.expanded = !shard.expanded
 
     function nextTurn() {
         // Stay on the text that someone is pointing at.
@@ -83,10 +83,10 @@ MouseArea {
             color: level === "danger" ? Kirigami.Theme.negativeTextColor
                 : level === "warning" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
             fallback: "view-task"
-            isMask: !button.buddy.error && (alarmed || String(source).endsWith("-symbolic.svg"))
+            isMask: !button.shard.error && (alarmed || String(source).endsWith("-symbolic.svg"))
             objectName: "icon"
             opacity: level === "idle" && !button.containsMouse ? 0.6 : 1
-            source: button.buddy.error ? "data-warning" : button.settings.icon || Qt.resolvedUrl("../icons/obsidian-buddy-symbolic.svg")
+            source: button.shard.error ? "data-warning" : button.settings.icon || Qt.resolvedUrl("../icons/shard-symbolic.svg")
         }
         ScrollingLabel {
             id: label

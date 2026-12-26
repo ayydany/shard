@@ -10,7 +10,7 @@ import json
 import secrets
 from pathlib import Path
 
-from . import BuddyError
+from . import ShardError
 from .vault import edit, read_text, state_dir, write_text
 
 
@@ -45,11 +45,11 @@ def undo(token: str) -> None:
     except (OSError, ValueError):
         saved = {}
     if not saved or saved["token"] != token:
-        raise BuddyError("Something else has changed since, so that can't be undone any more.")
+        raise ShardError("Something else has changed since, so that can't be undone any more.")
 
     def change(text):
         if _tasks(text) != _tasks(saved["after"]):
-            raise BuddyError("The inbox has changed since, so that can't be undone any more.")
+            raise ShardError("The inbox has changed since, so that can't be undone any more.")
         return _split(text)[0] + _split(saved["before"])[1], None
 
     edit(Path(saved["path"]), change)

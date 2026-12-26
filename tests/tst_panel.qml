@@ -8,7 +8,7 @@ Rectangle {
     readonly property var defaults: ({ icon: "", tint: true, rotate: true, showTask: "always", maxWidth: 200, fade: true, scrolling: true, scrollMode: 0, scrollSpeed: 3 })
 
     function set(changes) {
-        buddy.settings = Object.assign({}, defaults, changes);
+        shard.settings = Object.assign({}, defaults, changes);
     }
 
     color: "#181825"
@@ -16,7 +16,7 @@ Rectangle {
     width: 420
 
     QtObject {
-        id: buddy
+        id: shard
 
         property string error: ""
         property bool expanded: false
@@ -27,7 +27,7 @@ Rectangle {
     PanelButton {
         id: button
 
-        buddy: buddy
+        shard: shard
         height: parent.height
         width: vertical ? 30 : implicitWidth || row
         readonly property real row: children[0].implicitWidth
@@ -47,12 +47,12 @@ Rectangle {
 
         function init() {
             window.set({});
-            buddy.expanded = false;
+            shard.expanded = false;
             mouseMove(window, window.width - 1, window.height - 1);
         }
 
         function bar(items, now, count, level) {
-            buddy.content = { bar: { items, now, count, level } };
+            shard.content = { bar: { items, now, count, level } };
         }
 
         function test_text_data() {
@@ -69,7 +69,7 @@ Rectangle {
 
         function test_text(data) {
             window.set({ showTask: data.show });
-            buddy.content = null;
+            shard.content = null;
             if (data.bar) {
                 bar(...data.bar);
             }
@@ -101,7 +101,7 @@ Rectangle {
             wait(50);
             compare(part("text").width, 120);
             mouseClick(button);
-            verify(buddy.expanded);
+            verify(shard.expanded);
         }
 
         function test_takes_turns() {

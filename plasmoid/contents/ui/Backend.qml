@@ -22,7 +22,7 @@ Item {
     // Runs the helper, then reloads. `done` is called only when it worked.
     function run(args, done) {
         shell.exec(args, (code, out, err) => {
-            root.error = code === 0 ? "" : (err.trim() || "The obsidian-buddy helper did not run.");
+            root.error = code === 0 ? "" : (err.trim() || "The shard helper did not run.");
             if (code === 0 && done) {
                 done(out);
             }
@@ -33,7 +33,7 @@ Item {
     function reload(keepError) {
         shell.exec(["list", "--max-age", active ? 30 : 300], (code, out, err) => {
             if (code !== 0) {
-                root.error = err.trim() || "The obsidian-buddy helper did not run. Run install.sh again.";
+                root.error = err.trim() || "The shard helper did not run. Run install.sh again.";
                 return;
             }
             if (!keepError) {
@@ -58,7 +58,7 @@ Item {
 
         function exec(args, callback) {
             // The number makes each command its own source, even when repeated.
-            const command = `"$HOME/.local/bin/obsidian-buddy" ${args.map(root.quote).join(" ")} #${++count}`;
+            const command = `"$HOME/.local/bin/shard" ${args.map(root.quote).join(" ")} #${++count}`;
             callbacks[command] = callback;
             connectSource(command);
         }

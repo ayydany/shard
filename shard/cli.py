@@ -6,13 +6,13 @@ import json
 import os
 import sys
 
-from . import BuddyError, days
+from . import ShardError, days
 from .inbox import PROFILES, Inbox
 from .vault import find_vault
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="obsidian-buddy", description="Inbox tasks, journal, reminders and Claude work sessions from the Obsidian vault.")
+    parser = argparse.ArgumentParser(prog="shard", description="Inbox tasks, journal, reminders and Claude work sessions from the Obsidian vault.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     def command(name, help_text, *arguments, profile="personal"):
@@ -83,12 +83,12 @@ def _resume(key: str) -> None:
 
     match = next((s for s in work_sessions(find_vault()) if s["key"] == key), None)
     if not match or not match["session"]:
-        raise BuddyError("That work session is no longer active.")
+        raise ShardError("That work session is no longer active.")
     if match["session"] in live_sessions():
-        raise BuddyError("That session is already open in a terminal.")
+        raise ShardError("That session is already open in a terminal.")
     folder = session_folder(match["session"])
     if not folder:
-        raise BuddyError("That session isn't on this machine.")
+        raise ShardError("That session isn't on this machine.")
     open_claude(folder, "--resume", match["session"])
 
 
@@ -109,12 +109,12 @@ def main(argv: list[str] | None = None) -> int:
         try:
             _hook()
         except Exception as error:  # noqa: BLE001
-            if os.environ.get("OBSIDIAN_BUDDY_DEBUG"):
-                print(f"obsidian-buddy: {error}", file=sys.stderr)
+            if os.environ.get("SHARD_DEBUG"):
+                print(f"shard: {error}", file=sys.stderr)
         return 0
     try:
         _run(args)
-    except BuddyError as error:
+    except ShardError as error:
         print(error, file=sys.stderr)
         return 1
     return 0
@@ -153,7 +153,7 @@ def _run(args) -> None:
 
         date = days.parse(args.date, today)
         if date > today:
-            raise BuddyError("That day hasn't happened yet.")
+            raise ShardError("That day hasn't happened yet.")
         Journal(vault).add(args.text, date)
         obsidian.forget()
         return
@@ -192,4 +192,4 @@ def _run(args) -> None:
         if text:
             token = inbox.add(text, today)
     # The widget reads the token from this line too.
-    print(f"Undo with: obsidian-buddy undo {token}" if token else "Nothing changed.")
+    print(f"Undo with: shard undo {token}" if token else "Nothing changed.")

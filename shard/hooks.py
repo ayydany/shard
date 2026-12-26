@@ -6,11 +6,11 @@ import re
 import shutil
 import subprocess
 
-from . import BuddyError
+from . import ShardError
 from .sessions import claude_dir
 from .vault import read_text, write_text
 
-COMMAND = "~/.local/bin/obsidian-buddy hook"
+COMMAND = "~/.local/bin/shard hook"
 EVENTS = ["SessionStart", "UserPromptSubmit", "PermissionRequest", "PostToolUse",
           "Notification", "Stop", "StopFailure", "SessionEnd"]
 INTERRUPT_SINCE = (2, 1, 335)
@@ -46,7 +46,7 @@ def update(install: bool) -> str:
     try:
         settings = json.loads(before) if before.strip() else {}
     except ValueError:
-        raise BuddyError(f"{path} is not valid JSON, so it was left alone.") from None
+        raise ShardError(f"{path} is not valid JSON, so it was left alone.") from None
     hooks = _without_ours(settings.get("hooks", {}))
     if install:
         for event in _events():
@@ -61,7 +61,7 @@ def update(install: bool) -> str:
     else:
         settings.pop("hooks", None)
     if before:
-        shutil.copy2(path, path.with_name("settings.json.before-obsidian-buddy"))
+        shutil.copy2(path, path.with_name("settings.json.before-shard"))
     path.parent.mkdir(parents=True, exist_ok=True)
     write_text(path, json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
-    return f"{'Added' if install else 'Removed'} the obsidian-buddy hooks in {path}."
+    return f"{'Added' if install else 'Removed'} the shard hooks in {path}."

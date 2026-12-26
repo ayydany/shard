@@ -1,4 +1,4 @@
-# Obsidian Buddy
+# Shard
 
 Reach parts of an Obsidian vault without opening Obsidian.
 
@@ -17,18 +17,18 @@ Reach parts of an Obsidian vault without opening Obsidian.
 ```
 
 Run it again after pulling changes. The checkout has to stay where it is, because
-`~/.local/bin/obsidian-buddy` links to it.
+`~/.local/bin/shard` links to it.
 
-On Linux, add **Obsidian Buddy** to a panel and set its shortcut in the widget's
-settings. The cursor starts in the field of the open tab. **Obsidian Buddy** is in
+On Linux, add **Shard** to a panel and set its shortcut in the widget's
+settings. The cursor starts in the field of the open tab. **Shard** is in
 the application menu too.
 
 Each machine follows its own Launchpad profile. The button beside the tabs, or
-`obsidian-buddy profile`, can fix it to personal, work or both.
+`shard profile`, can fix it to personal, work or both.
 
 On macOS, first run `brew install swiftbar`, open it and choose a plugin folder.
 The script then adds the menu, and adds hooks to `~/.claude/settings.json` (the
-old file is kept as `settings.json.before-obsidian-buddy`). Python comes from Apple's
+old file is kept as `settings.json.before-shard`). Python comes from Apple's
 command line tools: `xcode-select --install`.
 
 ## In the panel
@@ -49,25 +49,25 @@ update them. Tasks and the journal work without it.
 ## Live status
 
 The hooks record only the state, folder, title and process ID of each open
-session in `~/.local/state/obsidian-buddy`. The menu shows a count when a session is
+session in `~/.local/state/shard`. The menu shows a count when a session is
 blocked, and a notification appears when Claude has been waiting for you.
 
 If the menu never shows live sessions, hooks may be switched off by a managed
 Claude Code policy.
 
-To stop: `obsidian-buddy hooks remove`, then delete the SwiftBar plugin.
+To stop: `shard hooks remove`, then delete the SwiftBar plugin.
 
 ## Settings
 
 Environment variables, only needed when the defaults are wrong:
 
-- `OBSIDIAN_BUDDY_VAULT`: the vault folder. Default: the first vault Obsidian knows
+- `SHARD_VAULT`: the vault folder. Default: the first vault Obsidian knows
   that has a `00 Inbox` folder.
-- `OBSIDIAN_BUDDY_REPOS`: where Claude opens for a `#claude` inbox task. Default:
+- `SHARD_REPOS`: where Claude opens for a `#claude` inbox task. Default:
   `~/repos`.
 
-Run `obsidian-buddy --help` for the commands. Agents can use them too:
+Run `shard --help` for the commands. Agents can use them too:
 
 ```bash
-obsidian-buddy add --profile work --date tomorrow "Check the rollout"
+shard add --profile work --date tomorrow "Check the rollout"
 ```

@@ -5,14 +5,14 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 
 ## Layout
 
-- `bin/obsidian-buddy` and `buddy/`: the helper. It holds all the logic; both
+- `bin/shard` and `shard/`: the helper. It holds all the logic; both
   front ends only call it. Standard library only, and it must run on Python 3.9,
   which is what macOS ships.
 - `plasmoid/`: the widget. `main.qml` is the panel widget, `App.qml` the
   window, and both get their data from `Backend.qml`.
-  The other files, except `ConfigPanel.qml`, get everything through `buddy`, so tests can
+  The other files, except `ConfigPanel.qml`, get everything through `shard`, so tests can
   load them without Plasma.
-- `buddy/swiftbar.py`: the menu text. `buddy/sessions.py`: handoff notes
+- `shard/swiftbar.py`: the menu text. `shard/sessions.py`: handoff notes
   and the live state that the Claude Code hooks write.
 
 ## Rules
@@ -29,7 +29,7 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 - Every inbox change goes through `Inbox._change`, which keeps what `undo` needs.
   Undo must refuse rather than overwrite a newer edit.
 - In QML, never start a property name with `on`: it is read as a signal handler.
-- `obsidian-buddy hook` must print nothing and exit 0. Claude reads the output of
+- `shard hook` must print nothing and exit 0. Claude reads the output of
   some hooks as context.
 - Keep employer names, links and note contents out of this repository, including
   tests and screenshots.
@@ -40,12 +40,12 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 
 ## Testing
 
-Never test writes against the real vault: set `OBSIDIAN_BUDDY_VAULT` to a copy with a
+Never test writes against the real vault: set `SHARD_VAULT` to a copy with a
 `00 Inbox` folder, and `XDG_STATE_HOME` to an empty folder.
 
 ```bash
-python3 tests/test_buddy.py
-uv run --no-project --python 3.9 python tests/test_buddy.py
+python3 tests/test_shard.py
+uv run --no-project --python 3.9 python tests/test_shard.py
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests
-plasmawindowed com.ayydany.obsidianbuddy   # after ./install.sh, to look at it
+plasmawindowed com.ayydany.shard   # after ./install.sh, to look at it
 ```

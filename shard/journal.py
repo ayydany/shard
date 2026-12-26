@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from . import BuddyError, days
+from . import ShardError, days
 from .markup import render
 from .vault import edit, lock, note_url, read_text, write_text
 
@@ -30,7 +30,7 @@ def _format(when: dt.datetime, pattern: str) -> str:
         if match[1] is not None:
             return match[1]
         if match[0] not in values:
-            raise BuddyError(f"The daily note format uses '{match[0]}', which Obsidian Buddy doesn't know.")
+            raise ShardError(f"The daily note format uses '{match[0]}', which Shard doesn't know.")
         return values[match[0]]
 
     return FORMAT_TOKEN.sub(replace, pattern)
@@ -52,14 +52,14 @@ class Journal:
     def _new_note(self, date: dt.date) -> str:
         template = self.settings.get("template")
         if not template:
-            raise BuddyError("There is no daily note yet, and no template to make one from.")
+            raise ShardError("There is no daily note yet, and no template to make one from.")
         path = self.vault / (template if template.endswith(".md") else f"{template}.md")
         try:
             text = read_text(path)
         except FileNotFoundError:
-            raise BuddyError(f"The daily note template '{template}' was not found.") from None
+            raise ShardError(f"The daily note template '{template}' was not found.") from None
         if "<%" in text:
-            raise BuddyError("The daily note template needs Templater. Create today's note in Obsidian first.")
+            raise ShardError("The daily note template needs Templater. Create today's note in Obsidian first.")
         now = dt.datetime.combine(date, dt.datetime.now().time())
 
         def fill(match):
@@ -73,7 +73,7 @@ class Journal:
     def add(self, text: str, date: dt.date) -> None:
         paragraphs = [" ".join(part.split()) for part in re.split(r"\n\s*\n", text) if part.strip()]
         if not paragraphs:
-            raise BuddyError("Write something to add first.")
+            raise ShardError("Write something to add first.")
         # Either of these at the start of a line would end the section.
         paragraphs = [re.sub(r"^(#{1,6} |---)", r"\\\1", part) for part in paragraphs]
         path = self.vault / self.note(date)
@@ -88,7 +88,7 @@ class Journal:
             lines = before.split(newline)
             start, end = _section(lines)
             if start is None:
-                raise BuddyError(f"{path.name} has no '{HEADING[3:]}' heading.")
+                raise ShardError(f"{path.name} has no '{HEADING[3:]}' heading.")
             body = lines[start + 1:end]
             while body and not body[-1].strip():
                 body.pop()

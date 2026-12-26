@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from . import BuddyError
+from . import ShardError
 
-PLUGIN = "obsidian-buddy"
+PLUGIN = "shard"
 KITTY_APPS = [Path("/Applications/kitty.app"), Path.home() / "Applications/kitty.app"]
 
 
@@ -34,11 +34,11 @@ def open_claude(folder: str, *claude_args: str) -> None:
         subprocess.Popen(terminal_command(folder, list(claude_args)), start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except FileNotFoundError:
-        raise BuddyError("No supported terminal was found.") from None
+        raise ShardError("No supported terminal was found.") from None
 
 
 def repos_folder() -> str:
-    for folder in (os.environ.get("OBSIDIAN_BUDDY_REPOS"), "~/repos", "~/Repos", "~"):
+    for folder in (os.environ.get("SHARD_REPOS"), "~/repos", "~/Repos", "~"):
         if folder and os.path.isdir(os.path.expanduser(folder)):
             return os.path.expanduser(folder)
     return "/"
@@ -47,10 +47,10 @@ def repos_folder() -> str:
 def ask(prompt: str) -> str | None:
     """A one-line macOS dialog. None when cancelled."""
     if sys.platform != "darwin":
-        raise BuddyError("The add dialog only exists on macOS.")
+        raise ShardError("The add dialog only exists on macOS.")
     result = subprocess.run(
         ["osascript", "-e", "on run argv", "-e", "activate",
-         "-e", 'text returned of (display dialog (item 1 of argv) default answer "" with title "Obsidian Buddy" '
+         "-e", 'text returned of (display dialog (item 1 of argv) default answer "" with title "Shard" '
                'buttons {"Cancel", "Add"} default button "Add")', "-e", "end run", prompt],
         capture_output=True, text=True)
     return result.stdout.strip() or None if result.returncode == 0 else None

@@ -17,7 +17,7 @@ Window {
     height: Kirigami.Units.gridUnit * 36
     minimumHeight: Kirigami.Units.gridUnit * 18
     minimumWidth: Kirigami.Units.gridUnit * 20
-    title: "Obsidian Buddy"
+    title: "Shard"
     visible: false
     width: Kirigami.Units.gridUnit * 42
 
@@ -32,8 +32,8 @@ Window {
     // The window's app ID comes from this and has to match the launcher's file
     // name, or the dock shows a generic icon. So it is set before showing.
     Component.onCompleted: {
-        Qt.application.name = "obsidian-buddy";
-        Qt.application.domain = "obsidianbuddy.ayydany.com";
+        Qt.application.name = "shard";
+        Qt.application.domain = "shard.ayydany.com";
         visible = true;
     }
 
@@ -43,7 +43,7 @@ Window {
         property alias width: window.width
 
         category: "Window"
-        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/obsidian-buddy.conf"
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/shard.conf"
     }
 
     Backend {
@@ -52,9 +52,9 @@ Window {
         active: window.visibility !== Window.Minimized
     }
 
-    BuddyView {
+    ShardView {
         anchors.fill: parent
-        buddy: window
+        shard: window
     }
 
     Shortcut {

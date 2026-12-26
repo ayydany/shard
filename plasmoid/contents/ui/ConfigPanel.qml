@@ -24,7 +24,7 @@ KCM.SimpleKCM {
 
             QQC2.Button {
                 icon.name: page.cfg_icon
-                icon.source: page.cfg_icon ? "" : Qt.resolvedUrl("../icons/obsidian-buddy-symbolic.svg")
+                icon.source: page.cfg_icon ? "" : Qt.resolvedUrl("../icons/shard-symbolic.svg")
                 text: "Choose…"
                 onClicked: iconDialog.open()
 

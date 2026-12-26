@@ -23,7 +23,7 @@ Item {
     }
 
     QtObject {
-        id: buddy
+        id: shard
 
         property var calls: []
         property bool expanded: false
@@ -33,8 +33,8 @@ Item {
 
         readonly property Actions actions: Actions {
             send: (args, done) => {
-                buddy.calls.push(args.join(" "));
-                done?.("Undo with: obsidian-buddy undo tok1");
+                shard.calls.push(args.join(" "));
+                done?.("Undo with: shard undo tok1");
             }
         }
         function reload() {}
@@ -43,11 +43,11 @@ Item {
         }
     }
 
-    BuddyView {
+    ShardView {
         id: view
 
         anchors.fill: parent
-        buddy: buddy
+        shard: shard
     }
 
     TestCase {
@@ -69,11 +69,11 @@ Item {
         }
 
         function init() {
-            buddy.calls = [];
-            buddy.actions.forgetUndo();
-            buddy.expanded = false;
-            buddy.tab = "personal";
-            buddy.content = { profile: { choice: "launchpad", launchpad: "personal" }, tabs: [
+            shard.calls = [];
+            shard.actions.forgetUndo();
+            shard.expanded = false;
+            shard.tab = "personal";
+            shard.content = { profile: { choice: "launchpad", launchpad: "personal" }, tabs: [
                 { name: "today", kind: "list", label: "Today", count: 1, empty: "", inboxes: [{ name: "personal", label: "Personal" }, { name: "work", label: "Work" }], rows: [
                     window.heading("Today"), window.task("t"), { type: "link", text: "Nothing yet", icon: "document-edit", action: "Write", tab: "journal" }
                 ] },
@@ -96,7 +96,7 @@ Item {
         }
 
         function test_add() {
-            buddy.expanded = true;
+            shard.expanded = true;
             wait(20);
             const field = find("field");
             verify(field.activeFocus, "opening it puts the cursor in the field");
@@ -104,14 +104,14 @@ Item {
             field.text = "  -buy it's milk ";
             verify(!find("addInbox"), "only one inbox here");
             keyClick(Qt.Key_Return);
-            compare(buddy.calls, ["add --profile personal --date today -- -buy it's milk"]);
+            compare(shard.calls, ["add --profile personal --date today -- -buy it's milk"]);
             compare(field.text, "");
             keyClick(Qt.Key_Return);
-            compare(buddy.calls.length, 1);
+            compare(shard.calls.length, 1);
         }
 
         function test_add_on_another_day_to_another_inbox() {
-            buddy.tab = "today";
+            shard.tab = "today";
             const field = find("field");
             field.text = "Plan";
             wait(50);
@@ -119,7 +119,7 @@ Item {
             mouseClick(find("addInbox", 1));
             verify(field.activeFocus, "Enter still works after choosing");
             keyClick(Qt.Key_Return);
-            compare(buddy.calls, ["add --profile work --date tomorrow -- Plan"]);
+            compare(shard.calls, ["add --profile work --date tomorrow -- Plan"]);
             field.text = "Next";
             verify(find("addDay", 0).checked, "the day starts over");
             keyClick(Qt.Key_Escape);
@@ -135,18 +135,18 @@ Item {
         }
 
         function test_today_page() {
-            buddy.tab = "today";
+            shard.tab = "today";
             wait(50);
             mouseClick(find("check"));
-            compare(buddy.calls, ["done --profile personal t"]);
+            compare(shard.calls, ["done --profile personal t"]);
             mouseClick(find("go"));
-            compare(buddy.tab, "journal");
+            compare(shard.tab, "journal");
         }
 
         function test_tick_and_untick() {
             mouseClick(find("check", 0));
             mouseClick(find("check", 1));
-            compare(buddy.calls, ["done --profile personal a", "undone --profile personal b"]);
+            compare(shard.calls, ["done --profile personal a", "undone --profile personal b"]);
         }
 
         function test_subtasks_open_and_tick() {
@@ -155,7 +155,7 @@ Item {
             compare(find("list").count, 6);
             wait(50); // let the list lay out
             mouseClick(find("check", 3));
-            compare(buddy.calls, ["done --profile personal c1"]);
+            compare(shard.calls, ["done --profile personal c1"]);
             mouseClick(find("expand"));
             compare(find("list").count, 5);
         }
@@ -171,7 +171,7 @@ Item {
 
         function test_move() {
             menu(0, "Move to Tomorrow");
-            compare(buddy.calls, ["move --profile personal a tomorrow"]);
+            compare(shard.calls, ["move --profile personal a tomorrow"]);
         }
 
         function test_move_to_a_date() {
@@ -184,7 +184,7 @@ Item {
             mouseClick(first);
             const today = new Date();
             const due = new Date(today.getFullYear(), today.getMonth() + 1, 15);
-            compare(buddy.calls, [`move --profile personal a ${Qt.formatDate(due, "yyyy-MM-dd")}`]);
+            compare(shard.calls, [`move --profile personal a ${Qt.formatDate(due, "yyyy-MM-dd")}`]);
             wait(400);
         }
 
@@ -208,12 +208,12 @@ Item {
             compare(field.text, "a");
             keyClick(Qt.Key_End);
             keyClick("b");
-            buddy.content = Object.assign({}, buddy.content, { tabs: buddy.content.tabs.map(tab => Object.assign({}, tab, { rows: tab.rows?.slice() })) });
+            shard.content = Object.assign({}, shard.content, { tabs: shard.content.tabs.map(tab => Object.assign({}, tab, { rows: tab.rows?.slice() })) });
             wait(50);
             compare(find("editField").text, "ab");
             verify(find("editField").activeFocus);
             keyClick(Qt.Key_Return);
-            compare(buddy.calls, ["edit --profile personal -- a ab"]);
+            compare(shard.calls, ["edit --profile personal -- a ab"]);
             verify(!find("editField"));
         }
 
@@ -222,15 +222,15 @@ Item {
             keyClick("x");
             keyClick(Qt.Key_Escape);
             verify(!find("editField"));
-            compare(buddy.calls, []);
+            compare(shard.calls, []);
         }
 
         function test_delete_and_undo() {
             menu(0, "Delete");
-            compare(buddy.calls, ["delete --profile personal a"]);
+            compare(shard.calls, ["delete --profile personal a"]);
             compare(find("undoText").text, "Deleted “a”");
             mouseClick(find("undo"));
-            compare(buddy.calls[1], "undo tok1");
+            compare(shard.calls[1], "undo tok1");
             verify(!find("undo"));
         }
 
@@ -256,15 +256,15 @@ Item {
 
         function test_empty_day() {
             const rows = [{ type: "clear", text: "All clear" }, window.heading("Meanwhile"), { type: "story", icon: "x", html: "Remember" }];
-            buddy.content = { profile: { choice: "", launchpad: "" }, tabs: [{ name: "today", kind: "list", label: "Today", count: 0, empty: "", inboxes: [], rows }] };
+            shard.content = { profile: { choice: "", launchpad: "" }, tabs: [{ name: "today", kind: "list", label: "Today", count: 0, empty: "", inboxes: [], rows }] };
             wait(50);
             compare(find("clearText").text, "All clear");
         }
 
         function test_clear() {
             mouseClick(find("clear"));
-            compare(buddy.calls, ["clear --profile personal"]);
-            buddy.tab = "today";
+            compare(shard.calls, ["clear --profile personal"]);
+            shard.tab = "today";
             verify(!find("clear"));
         }
 
@@ -277,34 +277,34 @@ Item {
             compare(find("note").text, "Obsidian is closed.");
             verify(!find("dismiss", 2));
             mouseClick(find("dismiss", 1));
-            compare(buddy.calls, ["dismiss -- iuc"]);
+            compare(shard.calls, ["dismiss -- iuc"]);
             mouseClick(find("write"));
-            compare(buddy.tab, "journal");
+            compare(shard.tab, "journal");
         }
 
         function test_journal() {
-            buddy.tab = "journal";
+            shard.tab = "journal";
             wait(50);
             const editor = find("editor");
             verify(editor.activeFocus);
             editor.text = "Line one";
             keyClick(Qt.Key_Return);
-            compare(buddy.calls, []);
+            compare(shard.calls, []);
             editor.text = "A day\n\nand more";
             keyClick(Qt.Key_Return, Qt.ControlModifier);
-            compare(buddy.calls, ["journal --date 2026-12-26 -- A day\n\nand more"]);
+            compare(shard.calls, ["journal --date 2026-12-26 -- A day\n\nand more"]);
             compare(editor.text, "");
             mouseClick(find("day", 1));
             verify(find("entry").text.includes("Ate cake"));
             editor.text = "Late";
             mouseClick(find("save"));
-            compare(buddy.calls[1], "journal --date 2026-12-25 -- Late");
+            compare(shard.calls[1], "journal --date 2026-12-25 -- Late");
             mouseClick(find("day", 0));
         }
 
         function test_work_profile() {
             // The remembered tab does not exist here, so the first one shows.
-            buddy.content = { profile: { choice: "work", launchpad: "personal" }, tabs: [
+            shard.content = { profile: { choice: "work", launchpad: "personal" }, tabs: [
                 { name: "work", kind: "list", label: "Tasks", count: 1, url: "", completed: 0, empty: "", inboxes: [{ name: "work", label: "Work" }], rows: [window.task("w", {}, "work")] },
                 { name: "sessions", kind: "list", label: "Sessions", count: 1, empty: "", rows: [
                     { type: "session", title: "Thing", next: "Merge it", links: [{ label: "Open note", url: "obsidian://x" }, { label: "app#7", url: "https://x" }] }
@@ -312,7 +312,7 @@ Item {
             ] };
             wait(50);
             mouseClick(find("check"));
-            compare(buddy.calls, ["done --profile work w"]);
+            compare(shard.calls, ["done --profile work w"]);
             mouseClick(find("tab", 1));
             wait(50);
             compare(find("list").count, 1);
@@ -320,12 +320,12 @@ Item {
         }
 
         function test_unsaved_journal_text_survives_a_refresh() {
-            buddy.tab = "journal";
+            shard.tab = "journal";
             wait(50);
             find("editor").text = "Half a thought";
-            buddy.content = Object.assign({}, buddy.content);
-            buddy.tab = "personal";
-            buddy.tab = "journal";
+            shard.content = Object.assign({}, shard.content);
+            shard.tab = "personal";
+            shard.tab = "journal";
             wait(50);
             compare(find("editor").text, "Half a thought");
             find("editor").clear();
@@ -338,7 +338,7 @@ Item {
                 keyClick(Qt.Key_Down);
             }
             keyClick(Qt.Key_Return);
-            compare(buddy.calls, ["profile work"]);
+            compare(shard.calls, ["profile work"]);
             wait(400);
         }
     }

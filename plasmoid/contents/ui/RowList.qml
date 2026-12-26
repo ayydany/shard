@@ -221,7 +221,7 @@ PlasmaComponents.ScrollView {
                 Layout.topMargin: Kirigami.Units.gridUnit
                 color: Kirigami.Theme.highlightColor
                 isMask: true
-                source: Qt.resolvedUrl("../icons/obsidian-buddy-symbolic.svg")
+                source: Qt.resolvedUrl("../icons/shard-symbolic.svg")
             }
             PlasmaComponents.Label {
                 Layout.bottomMargin: Kirigami.Units.gridUnit

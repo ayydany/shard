@@ -4,8 +4,8 @@
     "Category": "Utilities",
     "Description": "Your Obsidian inbox in the panel",
     "Icon": "view-task",
-    "Id": "com.ayydany.obsidianbuddy",
-    "Name": "Obsidian Buddy",
+    "Id": "com.ayydany.shard",
+    "Name": "Shard",
     "Version": "0.1.0"
   },
   "KPackageStructure": "Plasma/Applet",

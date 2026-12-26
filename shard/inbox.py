@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import BuddyError, days
+from . import ShardError, days
 from .markup import render
 from .undo import remember
 from .vault import INBOX_DIR, edit, note_url, read_text
@@ -103,7 +103,7 @@ def _find(sections: list[Section], task_id: str) -> tuple[Section, Task]:
         for task in walk(section.tasks):
             if task.id == task_id:
                 return section, task
-    raise BuddyError("That task has changed or is no longer in the inbox.")
+    raise ShardError("That task has changed or is no longer in the inbox.")
 
 
 def _insert(lines: list[str], date: dt.date, block: list[str]) -> list[str]:
@@ -139,7 +139,7 @@ def _drop_empty_sections(lines: list[str], only: dt.date | None = None) -> list[
 def _one_line(text: str) -> str:
     text = " ".join(text.split())
     if not text:
-        raise BuddyError("A task needs some text.")
+        raise ShardError("A task needs some text.")
     return text
 
 
@@ -162,7 +162,7 @@ class Inbox:
         try:
             edit(self.path, on_text)
         except FileNotFoundError:
-            raise BuddyError(f"{self.path.name} was not found in the vault.") from None
+            raise ShardError(f"{self.path.name} was not found in the vault.") from None
         return remember(self.path, **seen) if seen["before"] != seen["after"] else None
 
     def add(self, text: str, date: dt.date) -> str | None:
@@ -203,7 +203,7 @@ class Inbox:
         def change(lines):
             section, task = _find(parse(lines), task_id)
             if task not in section.tasks:
-                raise BuddyError("Only a whole task can move, not a subtask.")
+                raise ShardError("Only a whole task can move, not a subtask.")
             if section.date == date:
                 return lines
             block = lines[task.line:task.end]
@@ -232,7 +232,7 @@ class Inbox:
         try:
             sections = parse(_split(read_text(self.path))[0])
         except FileNotFoundError:
-            raise BuddyError(f"{self.path.name} was not found in the vault.") from None
+            raise ShardError(f"{self.path.name} was not found in the vault.") from None
 
         def export(task: Task) -> dict:
             return {

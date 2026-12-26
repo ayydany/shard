@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from . import BuddyError
+from . import ShardError
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
@@ -32,4 +32,4 @@ def parse(value: str, today: dt.date) -> dt.date:
     try:
         return dt.date.fromisoformat(value)
     except ValueError:
-        raise BuddyError("Use today, tomorrow, a weekday or a date like 2026-12-31.") from None
+        raise ShardError("Use today, tomorrow, a weekday or a date like 2026-12-31.") from None
