@@ -2,8 +2,10 @@
 
 Reach parts of an Obsidian vault without opening Obsidian.
 
-- **Linux (Plasma 6):** a gem in the panel. Click it for the Personal and Work
-  inbox, the vault's reminders, and today's journal.
+- **Linux (Plasma 6):** a gem in the panel, and an app window with the same tabs.
+  It opens on Today: what is due, what needs attention, and whether you wrote in
+  the journal. A personal machine also has tabs for tasks, reminders and the
+  journal. A work machine has tasks and agent sessions.
 - **macOS:** a SwiftBar menu for Claude Code work sessions. It shows which ones
   need an answer, what comes next in each, and resumes them in a terminal. It
   also has the Work Inbox.
@@ -18,7 +20,11 @@ Run it again after pulling changes. The checkout has to stay where it is, becaus
 `~/.local/bin/obsidian-buddy` links to it.
 
 On Linux, add **Obsidian Buddy** to a panel and set its shortcut in the widget's
-settings. The cursor starts in the field of the open tab.
+settings. The cursor starts in the field of the open tab. **Obsidian Buddy** is in
+the application menu too.
+
+Each machine follows its own Launchpad profile. The button beside the tabs, or
+`obsidian-buddy profile`, can fix it to personal, work or both.
 
 On macOS, first run `brew install swiftbar`, open it and choose a plugin folder.
 The script then adds the menu, and adds hooks to `~/.claude/settings.json` (the
@@ -32,6 +38,10 @@ something is urgent. Next to it, today's tasks and urgent reminders take turns.
 Without any, only the gem shows. Point at it to see everything.
 
 The settings change the icon, when text shows, its width, and how it scrolls.
+
+Double-click a task to edit it, or right-click it for more. Editing, moving,
+deleting and clearing can be undone for a few seconds, as long as nothing else has
+changed the inbox since.
 
 Reminders come from the vault's own `AttentionModel`, so Obsidian has to be open to
 update them. Tasks and the journal work without it.
