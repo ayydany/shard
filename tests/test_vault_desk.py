@@ -88,12 +88,16 @@ class InboxTest(Case):
         def upcoming():
             return self.inbox.snapshot(TODAY)["next"]
 
-        self.assertEqual(upcoming(), {"plain": "Old task", "label": None})
-        for _ in range(3):
-            self.inbox.set_done(next(t["id"] for t in self.tasks() if not t["done"]), True)
+        self.assertEqual(upcoming(), {"plain": "Same", "label": "Today"})
+        self.inbox.set_done(self.id("Same", 0), True)
+        self.inbox.set_done(self.id("Same", 1), True)
+        self.assertEqual(upcoming(), {"plain": "Old task", "label": "Earlier"})
+        self.inbox.set_done(self.id("Old task"), True)
         self.assertEqual(upcoming(), {"plain": "Parent", "label": "Mon 28 Dec"})
         self.inbox.set_done(self.id("Parent"), True)
         self.assertIsNone(upcoming())
+        self.note.write_text("- [ ] Loose\n")
+        self.assertEqual(upcoming(), {"plain": "Loose", "label": None})
 
     def test_done_changes_only_its_own_line(self):
         self.inbox.set_done(self.id("Same", 1), True)

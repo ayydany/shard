@@ -243,10 +243,12 @@ class Inbox:
         due = [(s, t) for s, t in waiting if not s.date or s.date <= today]
         upcoming = None
         if waiting:
-            section, task = (due or waiting)[0]
+            # Today first, so an old task never hides that something is due today.
+            for_today = [(s, t) for s, t in due if s.date == today]
+            section, task = (for_today or due or waiting)[0]
             upcoming = {
                 "plain": render(task.text, self.vault)["plain"],
-                "label": None if due else _label(section.date, today),
+                "label": _label(section.date, today) if section.date else None,
             }
         return {
             "profile": self.profile,

@@ -40,7 +40,7 @@ Rectangle {
                 { tag: "loading", inbox: null, next: null, more: null },
                 { tag: "empty", inbox: { due: 0, next: null }, next: null, more: null },
                 { tag: "one", inbox: { due: 1, next: { plain: "Water <b>plants</b>", label: null } }, next: "Water <b>plants</b>", more: null },
-                { tag: "several", inbox: { due: 3, next: { plain: "Water", label: null } }, next: "Water", more: "+2" },
+                { tag: "several", inbox: { due: 3, next: { plain: "Water", label: "Today" } }, next: "Today: Water", more: "+2" },
                 { tag: "later", inbox: { due: 0, next: { plain: "Deploy", label: "Tomorrow" } }, next: "Tomorrow: Deploy", more: null }
             ];
         }
