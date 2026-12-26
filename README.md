@@ -18,7 +18,9 @@ Run it again after pulling changes. The checkout has to stay where it is, becaus
 `~/.local/bin/vault-desk` links to it.
 
 On Linux, add **Vault Desk** to a panel. Set its shortcut in the widget's settings;
-the cursor starts in the add field.
+the cursor starts in the add field. The same settings choose the icon, when the
+next task shows in the panel (by default only when it is for today), its maximum
+width, and how long tasks scroll and fade.
 
 On macOS, first run `brew install swiftbar`, open it and choose a plugin folder.
 The script then adds the menu, and adds hooks to `~/.claude/settings.json` (the

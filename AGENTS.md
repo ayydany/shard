@@ -9,7 +9,7 @@ SwiftBar menu for Claude work sessions on the work Mac. See `README.md` for use.
   front ends only call it. Standard library only, and it must run on Python 3.9,
   which is what macOS ships.
 - `plasmoid/`: the widget. `main.qml` talks to Plasma and the helper.
-  `PanelButton.qml`, `InboxView.qml` and `TaskRow.qml` get everything through `desk`, so tests can
+  The other files, except `ConfigPanel.qml`, get everything through `desk`, so tests can
   load them without Plasma.
 - `vaultdesk/swiftbar.py`: the menu text. `vaultdesk/sessions.py`: handoff notes
   and the live state that the Claude Code hooks write.

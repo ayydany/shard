@@ -5,5 +5,32 @@
     <entry name="profile" type="String">
       <default>personal</default>
     </entry>
+    <entry name="icon" type="String">
+      <default>view-task</default>
+    </entry>
+    <!-- today, always or never -->
+    <entry name="showTask" type="String">
+      <default>today</default>
+    </entry>
+    <entry name="maxWidth" type="Int">
+      <default>200</default>
+      <min>50</min>
+      <max>1000</max>
+    </entry>
+    <entry name="fade" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="scrolling" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- The order of ScrollingLabel.Scroll -->
+    <entry name="scrollMode" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="scrollSpeed" type="Int">
+      <default>3</default>
+      <min>1</min>
+      <max>10</max>
+    </entry>
   </group>
 </kcfg>

@@ -113,6 +113,8 @@ PlasmaExtras.Representation {
                 PlasmaComponents.ComboBox {
                     id: day
 
+                    // A fixed width avoids a binding loop in Plasma's ComboBox.
+                    implicitWidth: Kirigami.Units.gridUnit * 6
                     model: [
                         { text: "Today", value: "today" },
                         { text: "Tomorrow", value: "tomorrow" },

@@ -3,13 +3,18 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
-// What sits in the panel: the icon, the next task, and how many more are due.
+// What sits in the panel: the icon, the next task when the settings ask for it,
+// and how many other tasks are due.
 MouseArea {
     id: button
 
     required property var desk
     property bool vertical: false
+    readonly property var settings: desk.settings
     readonly property var next: desk.inbox?.next ?? null
+    readonly property int due: desk.inbox?.due ?? 0
+    readonly property bool showText: next !== null && !vertical
+        && (settings.showTask === "always" || settings.showTask === "today" && next.label === "Today")
 
     Accessible.name: next ? `Inbox: ${label.text}` : "Inbox"
     Accessible.role: Accessible.Button
@@ -28,24 +33,27 @@ MouseArea {
             Layout.preferredWidth: Kirigami.Units.iconSizes.roundedIconSize(button.vertical ? Math.min(button.width, button.height) : button.height)
             Layout.preferredHeight: Layout.preferredWidth
             active: button.containsMouse
-            source: button.desk.error ? "data-warning" : "view-task"
+            source: button.desk.error ? "data-warning" : button.settings.icon
         }
-        PlasmaComponents.Label {
+        ScrollingLabel {
             id: label
 
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 14
-            elide: Text.ElideRight
-            maximumLineCount: 1
+            fade: button.settings.fade
+            hovered: button.containsMouse
+            maxWidth: button.settings.maxWidth
             objectName: "next"
+            scrollMode: button.settings.scrollMode
+            scrolling: button.settings.scrolling
+            speed: button.settings.scrollSpeed
             text: button.next ? (button.next.label ? `${button.next.label}: ${button.next.plain}` : button.next.plain) : ""
-            textFormat: Text.PlainText
-            visible: text !== "" && !button.vertical
+            visible: button.showText
         }
         PlasmaComponents.Label {
-            objectName: "more"
+            objectName: "count"
             opacity: 0.75
-            text: `+${(button.desk.inbox?.due ?? 0) - 1}`
-            visible: (button.desk.inbox?.due ?? 0) > 1 && !button.vertical
+            // Next to a due task it counts the others. On its own, all of them.
+            text: button.showText ? `+${button.due - 1}` : button.due
+            visible: button.due > (button.showText ? 1 : 0) && !button.vertical
         }
     }
 }

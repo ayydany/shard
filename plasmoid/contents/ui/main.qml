@@ -9,11 +9,12 @@ PlasmoidItem {
 
     property var inboxes: []
     property string error: ""
+    readonly property var settings: Plasmoid.configuration
     readonly property string profile: Plasmoid.configuration.profile
     readonly property var inbox: inboxes.find(entry => entry.profile === profile) ?? null
     readonly property int due: inbox?.due ?? 0
 
-    Plasmoid.icon: "view-task"
+    Plasmoid.icon: Plasmoid.configuration.icon
     toolTipMainText: "Inbox"
     toolTipSubText: error || (due === 1 ? "1 task for today" : `${due} tasks for today`)
     switchWidth: Kirigami.Units.gridUnit * 14

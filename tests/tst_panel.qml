@@ -3,7 +3,13 @@ import QtTest
 import "../plasmoid/contents/ui"
 
 Rectangle {
-    id: bar
+    id: window
+
+    readonly property var defaults: ({ icon: "view-task", showTask: "always", maxWidth: 200, fade: true, scrolling: true, scrollMode: 0, scrollSpeed: 3 })
+
+    function set(changes) {
+        desk.settings = Object.assign({}, defaults, changes);
+    }
 
     color: "#181825"
     height: 30
@@ -15,6 +21,7 @@ Rectangle {
         property string error: ""
         property bool expanded: false
         property var inbox: null
+        property var settings: window.defaults
     }
 
     PanelButton {
@@ -30,40 +37,79 @@ Rectangle {
         name: "Panel"
         when: windowShown
 
-        function shown(name) {
-            const label = button.children[0].children.find(child => child.objectName === name);
-            return label.visible ? label.text : null;
+        function part(name) {
+            return button.children[0].children.find(child => child.objectName === name);
         }
 
-        function test_next_task_data() {
+        function shown(name) {
+            return part(name).visible ? part(name).text : null;
+        }
+
+        function init() {
+            window.set({});
+            desk.expanded = false;
+            mouseMove(window, window.width - 1, window.height - 1);
+        }
+
+        function test_text_data() {
+            const today = { due: 3, next: { plain: "Water", label: "Today" } };
+            const earlier = { due: 2, next: { plain: "Old", label: "Earlier" } };
+            const later = { due: 0, next: { plain: "Deploy", label: "Tomorrow" } };
             return [
-                { tag: "loading", inbox: null, next: null, more: null },
-                { tag: "empty", inbox: { due: 0, next: null }, next: null, more: null },
-                { tag: "one", inbox: { due: 1, next: { plain: "Water <b>plants</b>", label: null } }, next: "Water <b>plants</b>", more: null },
-                { tag: "several", inbox: { due: 3, next: { plain: "Water", label: "Today" } }, next: "Today: Water", more: "+2" },
-                { tag: "later", inbox: { due: 0, next: { plain: "Deploy", label: "Tomorrow" } }, next: "Tomorrow: Deploy", more: null }
+                { tag: "loading", show: "always", inbox: null, next: null, count: null },
+                { tag: "empty", show: "always", inbox: { due: 0, next: null }, next: null, count: null },
+                { tag: "no date", show: "always", inbox: { due: 1, next: { plain: "<b>x</b>", label: null } }, next: "<b>x</b>", count: null },
+                { tag: "always, later", show: "always", inbox: later, next: "Tomorrow: Deploy", count: null },
+                { tag: "today, today", show: "today", inbox: today, next: "Today: Water", count: "+2" },
+                { tag: "today, earlier", show: "today", inbox: earlier, next: null, count: "2" },
+                { tag: "today, later", show: "today", inbox: later, next: null, count: null },
+                { tag: "never", show: "never", inbox: today, next: null, count: "3" }
             ];
         }
 
-        function test_next_task(data) {
+        function test_text(data) {
+            window.set({ showTask: data.show });
             desk.inbox = data.inbox;
             compare(shown("next"), data.next);
-            compare(shown("more"), data.more);
+            compare(shown("count"), data.count);
         }
 
-        function test_long_task_is_shortened_and_opens() {
-            desk.inbox = { due: 2, next: { plain: "A long task that keeps going well past the space ".repeat(4), label: null } };
+        function test_width_and_click() {
+            desk.inbox = { due: 0, next: { plain: "Hi", label: null } };
+            verify(part("next").width < 100);
+            verify(!part("next").moving);
+            desk.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
             wait(50);
-            verify(button.width < 340, `width ${button.width}`);
+            compare(part("next").width, 200);
+            window.set({ maxWidth: 120 });
+            wait(50);
+            compare(part("next").width, 120);
             mouseClick(button);
             verify(desk.expanded);
         }
 
+        function test_scrolling() {
+            const label = part("next");
+            window.set({ scrollSpeed: 10 });
+            desk.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
+            verify(label.moving);
+            compare(label.offset, 0);
+            tryVerify(() => label.offset < -5, 4000);
+            window.set({ scrolling: false });
+            compare(label.offset, 0);
+            window.set({ scrollMode: ScrollingLabel.Scroll.OnHover });
+            verify(!label.moving);
+            mouseMove(button, 5, 10);
+            verify(label.moving);
+            window.set({ scrollMode: ScrollingLabel.Scroll.ExceptOnHover });
+            verify(!label.moving);
+        }
+
         function test_vertical_panel_shows_only_the_icon() {
-            desk.inbox = { due: 2, next: { plain: "Water", label: null } };
+            desk.inbox = { due: 2, next: { plain: "Water", label: "Today" } };
             button.vertical = true;
             compare(shown("next"), null);
-            compare(shown("more"), null);
+            compare(shown("count"), null);
             button.vertical = false;
         }
     }
