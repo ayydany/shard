@@ -6,15 +6,12 @@ import json
 import re
 from pathlib import Path
 
-from . import BuddyError
-from .inbox import MONTHS, WEEKDAYS
+from . import BuddyError, days
 from .markup import render
 from .vault import edit, lock, note_url, read_text, write_text
 
 HEADING = "## What Happened Today"
 DAYS_SHOWN = 4
-MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
-               "August", "September", "October", "November", "December"]
 FORMAT_TOKEN = re.compile(r"\[([^\]]*)\]|YYYY|MMMM|MMM|MM|DD|dddd|ddd|HH|mm|ss|[A-Za-z]")
 PLACEHOLDER = re.compile(r"\{\{\s*(date|time|title)([+-]\d+)?(d)?(?::([^}]+))?\s*\}\}")
 
@@ -23,9 +20,9 @@ def _format(when: dt.datetime, pattern: str) -> str:
     """The parts of Moment's date format that the vault uses. Anything else is
     refused, because a wrong file name would create a second daily note."""
     values = {
-        "YYYY": f"{when.year:04}", "MMMM": MONTH_NAMES[when.month - 1], "MMM": MONTHS[when.month - 1],
-        "MM": f"{when.month:02}", "DD": f"{when.day:02}", "dddd": WEEKDAYS[when.weekday()],
-        "ddd": WEEKDAYS[when.weekday()][:3], "HH": f"{when.hour:02}", "mm": f"{when.minute:02}",
+        "YYYY": f"{when.year:04}", "MMMM": days.MONTHS[when.month - 1], "MMM": days.MONTHS[when.month - 1][:3],
+        "MM": f"{when.month:02}", "DD": f"{when.day:02}", "dddd": days.weekday(when),
+        "ddd": days.weekday(when)[:3], "HH": f"{when.hour:02}", "mm": f"{when.minute:02}",
         "ss": f"{when.second:02}", "T": "T",
     }
 
@@ -102,7 +99,7 @@ class Journal:
         edit(path, change)
 
     def snapshot(self, today: dt.date) -> list[dict]:
-        days = []
+        shown = []
         for ago in range(DAYS_SHOWN):
             date = today - dt.timedelta(days=ago)
             note = self.note(date)
@@ -113,13 +110,13 @@ class Journal:
                 exists = True
             except FileNotFoundError:
                 body, exists = "", False
-            days.append({
+            shown.append({
                 "date": date.isoformat(),
-                "label": ["Today", "Yesterday"][ago] if ago < 2 else f"{WEEKDAYS[date.weekday()][:3]} {date.day} {MONTHS[date.month - 1]}",
+                "label": days.label(date, today),
                 "url": note_url(self.vault, note) if exists else None,
                 "paragraphs": [render(part, self.vault)["html"] for part in re.split(r"\n\s*\n", body) if part.strip()],
             })
-        return days
+        return shown
 
 
 def _section(lines: list[str]) -> tuple[int | None, int]:

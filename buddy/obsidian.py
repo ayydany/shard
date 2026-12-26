@@ -1,7 +1,9 @@
-"""What needs attention, as worked out by the vault's own AttentionModel.
+"""What only the running Obsidian knows: its reminders, Launchpad's daily
+briefing, and this device's Launchpad profile.
 
-The rules live in the vault, so this asks the running Obsidian for the result
-instead of repeating them. The last answer is kept for when Obsidian is closed.
+Their rules live in the vault's own models, so this asks for the results
+instead of repeating them. The last answer is kept for when Obsidian is
+closed.
 """
 from __future__ import annotations
 
@@ -23,9 +25,23 @@ const { AttentionModel } = await cJS();
 const dv = app.plugins.plugins.dataview.localApi("10 Operations/Data/Notification Data.md", null, null);
 const { notifications } = await AttentionModel.load(dv);
 """
+# The briefing is a nicety, so its failure must not cost the reminders.
+FACTS = LOAD + """
+const profile = localStorage.getItem("vault-profile");
+let briefing = null;
+try {
+    const { DailyBriefing, GamingModel, PersonalLaunchpadModel } = await cJS();
+    const now = dv.date("now");
+    const prepared = PersonalLaunchpadModel.prepare(dv, { now });
+    const gaming = await GamingModel.load(dv, { now, pages: prepared.games });
+    const { heading, memory, focus, fact } = await DailyBriefing.load(dv, { now, gaming, prepared });
+    briefing = { heading, memory, focus, fact };
+} catch (error) { console.warn("Obsidian Buddy: no briefing", error); }
+return JSON.stringify({ reminders: notifications, profile, briefing });
+"""
 
 
-def _evaluate(vault: Path, code: str):
+def _ask(vault: Path, code: str):
     command = shutil.which("obsidian") or os.path.expanduser("~/.local/bin/obsidian")
     try:
         result = subprocess.run([command, f"vault={vault.name}", "eval", f"code={code}"],
@@ -38,34 +54,43 @@ def _evaluate(vault: Path, code: str):
     try:
         return json.loads(answer[answer.index("=>") + 2:])
     except ValueError:
-        raise BuddyError("Obsidian could not work out the attention list.") from None
+        raise BuddyError("Obsidian could not work out your reminders.") from None
 
 
 def _cache() -> Path:
-    return state_dir() / "attention.json"
+    return state_dir() / "obsidian.json"
 
 
 def load(vault: Path, max_age: float, now: float | None = None) -> dict:
+    """`profile`, `reminders`, today's `briefing` if there is one, and an `error`
+    when these are from an earlier time."""
     now = now or time.time()
     try:
         cached = json.loads(read_text(_cache()))
     except (OSError, ValueError):
-        cached = {"items": [], "time": None, "tried": 0, "error": None}
+        cached = {"reminders": [], "profile": None, "time": None, "tried": 0, "error": None}
     wait = RETRY if cached["error"] else max_age
     if not 0 <= now - cached["tried"] < wait:
         cached["tried"] = now
         try:
-            found = _evaluate(vault, LOAD + "return JSON.stringify(notifications);")
-            cached.update(items=found, time=now, error=None)
+            cached.update(_ask(vault, FACTS), time=now, error=None)
         except BuddyError as error:
             cached["error"] = str(error)
         write_text(_cache(), json.dumps(cached))
-    items = [
+    reminders = [
         {"key": item.get("key"), "level": item["type"] if item.get("type") in LEVELS else "info", **render(item["text"], vault)}
-        for item in cached["items"]
+        for item in cached["reminders"]
     ]
+    def day(moment):
+        return time.localtime(moment)[:3]
+
+    # Yesterday's memory is no use today.
+    fresh = cached["time"] and day(cached["time"]) == day(now)
+    briefing = (cached.get("briefing") if fresh else None) or {}
     return {
-        "items": sorted(items, key=lambda item: LEVELS.index(item["level"])),
+        "briefing": {key: render(text, vault) for key, text in briefing.items() if text},
+        "profile": "work" if cached["profile"] == "work" else "personal",  # Launchpad's own rule
+        "reminders": sorted(reminders, key=lambda item: LEVELS.index(item["level"])),
         "error": cached["error"],
         # Only told when it matters, so an unchanged answer stays identical.
         "checked": time.strftime("%a %H:%M", time.localtime(cached["time"])) if cached["error"] and cached["time"] else None,
@@ -83,6 +108,6 @@ const item = notifications.find(entry => entry.key === {json.dumps(key)});
 if (item) await AttentionModel.dismiss(item);
 return JSON.stringify(Boolean(item));
 """
-    if not _evaluate(vault, code):
+    if not _ask(vault, code):
         raise BuddyError("That reminder is already gone.")
     forget()

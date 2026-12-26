@@ -12,12 +12,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from buddy import BuddyError, attention, desktop, hooks, sessions, swiftbar  # noqa: E402
+from buddy import BuddyError, days, desktop, hooks, obsidian, overview, sessions, swiftbar  # noqa: E402
 from buddy.cli import main  # noqa: E402
-from buddy.inbox import Inbox, parse_date  # noqa: E402
+from buddy.inbox import Inbox  # noqa: E402
 from buddy.journal import Journal  # noqa: E402
 from buddy.markup import render  # noqa: E402
-from buddy.overview import bar  # noqa: E402
+from buddy.undo import undo  # noqa: E402
 
 TODAY = dt.date(2026, 12, 26)
 NOTE = """---
@@ -65,7 +65,7 @@ class Case(unittest.TestCase):
         self.note = self.vault / "00 Inbox/Personal Inbox.md"
         self.note.write_text(NOTE)
         (self.vault / "00 Inbox/Work Inbox.md").write_text("# Inbox\n")
-        env = {"XDG_STATE_HOME": str(self.root / "state"), "OBSIDIAN_BUDDY_VAULT": str(self.vault),
+        env = {"XDG_STATE_HOME": str(self.root / "state"), "XDG_CONFIG_HOME": str(self.root / "config"), "OBSIDIAN_BUDDY_VAULT": str(self.vault),
                "CLAUDE_CONFIG_DIR": str(self.root / "claude")}
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
@@ -130,8 +130,45 @@ class InboxTest(Case):
         self.inbox.move(self.id("Old task"), dt.date(2026, 12, 20))
         self.assertEqual(self.note.read_text(), NOTE)
 
+    def test_edit(self):
+        self.inbox.edit(self.id("Finished Note"), " Now  *different* ")
+        self.assertEqual(self.note.read_text(), NOTE.replace("- [x] Finished [[Some/Note|Note]] #claude", "- [x] Now *different*"))
+        child = self.tasks()[-1]["children"][0]["id"]
+        self.inbox.edit(child, "Kid")
+        self.assertIn("\t- [ ] Kid\n\t\tA detail line", self.note.read_text())
+        with self.assertRaises(BuddyError):
+            self.inbox.edit(self.id("Old task"), "  ")
+
+    def test_delete_and_undo(self):
+        token = self.inbox.delete(self.id("Parent"))
+        self.assertNotIn("Monday", self.note.read_text())
+        self.assertNotIn("Child", self.note.read_text())
+        # The Linter touches the frontmatter and blank lines after an edit.
+        linted = self.note.read_text().replace("title: Inbox", "title: Inbox\ndate_modified: now").rstrip("\n") + "\n\n\n"
+        self.note.write_text(linted)
+        undo(token)
+        self.assertEqual(self.note.read_text(), NOTE.replace("title: Inbox", "title: Inbox\ndate_modified: now"))
+        with self.assertRaises(BuddyError):
+            undo(token)
+
+    def test_delete_a_subtask(self):
+        self.inbox.delete(self.tasks()[-1]["children"][0]["id"])
+        self.assertTrue(self.note.read_text().endswith("- [ ] Parent\n"))
+
+    def test_undo_never_overwrites_newer_changes(self):
+        token = self.inbox.delete(self.id("Old task"))
+        changed = self.note.read_text() + "- [ ] Synced in\n"
+        self.note.write_text(changed)
+        with self.assertRaises(BuddyError):
+            undo(token)
+        self.assertEqual(self.note.read_text(), changed)
+        first = self.inbox.delete(self.id("Parent"))
+        self.inbox.set_done(self.id("Same"), True)
+        with self.assertRaises(BuddyError):
+            undo(first)
+
     def test_clear(self):
-        self.assertEqual(self.inbox.clear(), 1)
+        self.assertTrue(self.inbox.clear())
         self.assertEqual(self.note.read_text(), NOTE.replace("- [x] Finished [[Some/Note|Note]] #claude\n\t- [ ] Loose end\n", ""))
 
     def test_keeps_windows_line_endings_and_mode(self):
@@ -159,11 +196,11 @@ class InboxTest(Case):
         self.assertIn("Synced in", self.note.read_text())
 
     def test_dates(self):
-        self.assertEqual(parse_date("tomorrow", TODAY), dt.date(2026, 12, 27))
-        self.assertEqual(parse_date("Monday", TODAY), dt.date(2026, 12, 28))
-        self.assertEqual(parse_date("saturday", TODAY), dt.date(2027, 1, 2))
+        self.assertEqual(days.parse("tomorrow", TODAY), dt.date(2026, 12, 27))
+        self.assertEqual(days.parse("Monday", TODAY), dt.date(2026, 12, 28))
+        self.assertEqual(days.parse("saturday", TODAY), dt.date(2027, 1, 2))
         with self.assertRaises(BuddyError):
-            parse_date("someday", TODAY)
+            days.parse("someday", TODAY)
 
     def test_markup(self):
         out = render("Run `a <b>` in [[X/Y|Z & co]], see [t](file:///etc) https://e.com/p#frag **now** #claude", self.vault)
@@ -252,45 +289,132 @@ class JournalTest(Case):
             self.assertEqual(main(["journal", "--date", "2999-01-01", "x"]), 1)
 
 
-class AttentionTest(Case):
+class ObsidianTest(Case):
     FOUND = [{"text": "**Yuki** backup due", "type": "warning", "key": "b"}, {"text": "IUC overdue", "type": "danger", "key": "a"}]
+    FACTS = {"reminders": FOUND, "profile": "work", "briefing": {"heading": "Hi", "memory": "See [[A|b]]", "fact": ""}}
 
     def test_caches_and_survives_a_closed_obsidian(self):
-        with mock.patch.object(attention, "_evaluate", return_value=self.FOUND) as ask:
-            first = attention.load(self.vault, 300, now=1000)
-            attention.load(self.vault, 300, now=1200)
+        with mock.patch.object(obsidian, "_ask", return_value=self.FACTS) as ask:
+            first = obsidian.load(self.vault, 300, now=1000)
+            obsidian.load(self.vault, 300, now=1200)
             self.assertEqual(ask.call_count, 1)
-        self.assertEqual([item["plain"] for item in first["items"]], ["IUC overdue", "Yuki backup due"])
-        with mock.patch.object(attention, "_evaluate", side_effect=BuddyError("Obsidian is closed.")) as ask:
-            later = attention.load(self.vault, 300, now=1400)
-            attention.load(self.vault, 300, now=1410)
+        self.assertEqual([item["plain"] for item in first["reminders"]], ["IUC overdue", "Yuki backup due"])
+        with mock.patch.object(obsidian, "_ask", side_effect=BuddyError("Obsidian is closed.")) as ask:
+            later = obsidian.load(self.vault, 300, now=1400)
+            obsidian.load(self.vault, 300, now=1410)
             self.assertEqual(ask.call_count, 1)
-            attention.load(self.vault, 300, now=1440)
+            obsidian.load(self.vault, 300, now=1440)
             self.assertEqual(ask.call_count, 2)
-        self.assertEqual((later["error"], len(later["items"])), ("Obsidian is closed.", 2))
+        self.assertEqual((later["error"], len(later["reminders"])), ("Obsidian is closed.", 2))
         self.assertTrue(later["checked"])
         self.assertIsNone(first["checked"])
+        self.assertEqual(later["profile"], "work")
+
+    def test_the_briefing_is_only_for_today(self):
+        noon = dt.datetime(2026, 12, 26, 12).timestamp()
+        with mock.patch.object(obsidian, "_ask", return_value=self.FACTS):
+            found = obsidian.load(self.vault, 300, now=noon)["briefing"]
+        self.assertEqual((sorted(found), found["memory"]["plain"]), (["heading", "memory"], "See b"))
+        with mock.patch.object(obsidian, "_ask", side_effect=BuddyError("Obsidian is closed.")):
+            self.assertTrue(obsidian.load(self.vault, 300, now=noon + 3600)["briefing"])
+            self.assertEqual(obsidian.load(self.vault, 300, now=noon + 86400)["briefing"], {})
 
     def test_reads_the_command_output(self):
         def answer(stdout):
             return mock.patch("subprocess.run", return_value=mock.Mock(stdout=stdout, stderr=""))
 
         with answer('=> [{"text": "a => b"}]\n'):
-            self.assertEqual(attention._evaluate(self.vault, ""), [{"text": "a => b"}])
+            self.assertEqual(obsidian._ask(self.vault, ""), [{"text": "a => b"}])
         for bad in ("The CLI is unable to find Obsidian. Please", "Error: cJS is not defined", "=> undefined"):
             with answer(bad), self.assertRaises(BuddyError):
-                attention._evaluate(self.vault, "")
+                obsidian._ask(self.vault, "")
 
     def test_dismiss_quotes_the_key(self):
-        with mock.patch.object(attention, "_evaluate", return_value=False) as ask, self.assertRaises(BuddyError):
-            attention.dismiss(self.vault, 'x"); evil("')
+        with mock.patch.object(obsidian, "_ask", return_value=False) as ask, self.assertRaises(BuddyError):
+            obsidian.dismiss(self.vault, 'x"); evil("')
         self.assertIn('=== "x\\"); evil(\\""', ask.call_args[0][1])
 
 
 class BarTest(Case):
+    briefing = {}
+
+    def show(self, choice, launchpad="personal", *needs):
+        overview.choose_profile(choice)
+        facts = {"profile": launchpad, "error": None, "checked": None, "briefing": self.briefing,
+                 "reminders": [{"plain": text, "html": text, "level": level, "key": text} for text, level in needs]}
+        with mock.patch.object(obsidian, "load", return_value=facts):
+            return overview.overview(self.vault, TODAY, 300)
+
     def bar(self, *needs):
-        inboxes = [Inbox(self.vault, profile).snapshot(TODAY) for profile in ("personal", "work")]
-        return bar(inboxes, [{"plain": text, "level": level} for text, level in needs], TODAY)
+        return self.show("both", "personal", *needs)["bar"]
+
+    def test_follows_launchpad_until_told_otherwise(self):
+        def tabs(*args):
+            return [(tab["name"], tab["label"]) for tab in self.show(*args)["tabs"]]
+
+        self.assertEqual(overview.profile_choice(), "launchpad")
+        personal = [("today", "Today"), ("personal", "Tasks"), ("reminders", "Reminders"), ("journal", "Journal")]
+        work = [("today", "Today"), ("work", "Tasks"), ("sessions", "Sessions")]
+        self.assertEqual(tabs("launchpad", "personal"), personal)
+        self.assertEqual(tabs("launchpad", "work"), work)
+        self.assertEqual(tabs("personal", "work"), personal)
+        self.assertEqual([label for _, label in tabs("both")], ["Today", "Personal", "Work", "Reminders", "Journal"])
+        with self.assertRaises(BuddyError):
+            overview.choose_profile("home")
+
+    def rows(self, *args):
+        """The Today page, as `type: text`."""
+        def text(row):
+            return row["task"]["plain"] if row["type"] == "task" else row.get("text") or row.get("html")
+
+        return [f"{row['type']}: {text(row)}" for row in self.show(*args)["tabs"][0]["rows"]]
+
+    def test_today_page(self):
+        found = self.rows("personal", "personal", ("IUC overdue", "danger"), ("A nice memory", "info"), ("journal-1", "warning"))
+        self.assertEqual(found, [
+            "heading: Needs attention", "reminder: IUC overdue", "heading: Earlier", "task: Old task",
+            "heading: Today", "task: Finished Note", "task: Same", "task: Same", "heading: Journal", "link: journal-1"])
+        self.assertEqual(self.show("personal", "personal", ("IUC overdue", "danger"))["tabs"][0]["count"], 4)
+
+    def test_today_page_when_all_is_done(self):
+        self.note.write_text("## 2026-12-26 Saturday\n\n- [x] Done\n\n## 2026-12-28 Monday\n\n- [ ] Later\n")
+        Path(self.vault / "Day.md").write_text("## What Happened Today\n\nThings\n")
+        with mock.patch.object(Journal, "note", return_value="Day.md"):
+            found = self.rows("personal")
+        self.assertEqual(found, ["clear: All clear for today.", "heading: Today", "task: Done", "heading: Up next", "link: Mon 28 Dec: Later",
+                                 "heading: Journal", "link: You wrote today"])
+        self.note.write_text("# Inbox\n")
+        self.briefing = {key: render(f"A {key}", self.vault) for key in ("heading", "memory", "fact")}
+        self.assertEqual(self.rows("work"), ["clear: All clear for today."])
+        found = self.rows("personal")
+        self.assertEqual((found[0], found[-3:]), ("clear: A heading", ["heading: While you're here", "story: A memory", "story: A fact"]))
+        self.assertNotIn("clear", str(self.rows("personal", "personal", ("IUC overdue", "danger"))))
+        self.assertEqual(self.show("work")["tabs"][0]["subtitle"], "Saturday 26 December · No tasks left")
+
+    def test_greeting(self):
+        self.assertEqual([overview._greeting(hour) for hour in (3, 8, 12, 19, 23)],
+                         ["Still up?", "Good morning", "Good afternoon", "Good evening", "Still up?"])
+
+    def test_both_inboxes_are_told_apart(self):
+        Inbox(self.vault, "work").add("Work thing", TODAY)
+        page = self.show("both")["tabs"][0]
+        self.assertEqual([choice["name"] for choice in page["inboxes"]], ["personal", "work"])
+        [row] = [row for row in page["rows"] if row.get("inbox") == "work"]
+        self.assertEqual((row["tag"], row["task"]["plain"]), ("Work", "Work thing"))
+
+    def test_reminders_from_a_closed_obsidian(self):
+        facts = {"profile": "personal", "error": "Obsidian is closed.", "checked": "Sat 21:40", "briefing": {},
+                 "reminders": [{"plain": "x", "html": "x", "level": "warning", "key": "k"}]}
+        with mock.patch.object(obsidian, "load", return_value=facts):
+            tab = next(tab for tab in overview.overview(self.vault, TODAY, 300)["tabs"] if tab["name"] == "reminders")
+        self.assertEqual(tab["rows"][0], {"type": "note", "text": "Obsidian is closed. Last checked Sat 21:40."})
+        self.assertIsNone(tab["rows"][1]["key"])
+
+    def test_the_bar_only_covers_the_profile(self):
+        Inbox(self.vault, "work").add("Work thing", TODAY)
+        found = self.show("work", "personal", ("IUC overdue", "danger"))["bar"]
+        self.assertEqual((found["items"], found["level"]), (["Today: Work thing"], "due"))
+        self.assertNotIn("Today: Work thing", self.show("personal")["bar"]["items"])
 
     def test_today_from_both_inboxes_then_urgent(self):
         Inbox(self.vault, "work").add("Work thing", TODAY)

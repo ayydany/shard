@@ -12,16 +12,15 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import BuddyError
+from . import BuddyError, days
 from .markup import render
+from .undo import remember
 from .vault import INBOX_DIR, edit, note_url, read_text
 
 PROFILES = {
     "personal": f"{INBOX_DIR}/Personal Inbox.md",
     "work": f"{INBOX_DIR}/Work Inbox.md",
 }
-WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 TASK = re.compile(r"^([ \t]*)[-*+] \[(.)\] ?(.*)$")
 HEADING = re.compile(r"^#{1,2} ")
 DATE_HEADING = re.compile(r"^## (\d{4}-\d{2}-\d{2})\b")
@@ -118,7 +117,7 @@ def _insert(lines: list[str], date: dt.date, block: list[str]) -> list[str]:
                 at -= 1
             gap = [""] if at == section.line + 1 else []
             return lines[:at] + gap + block + lines[at:]
-    heading = f"## {date.isoformat()} {WEEKDAYS[date.weekday()]}"
+    heading = f"## {date.isoformat()} {days.weekday(date)}"
     later = next((s.line for s in sections if s.date and s.date > date), None)
     if later is not None:
         return lines[:later] + [heading, "", *block, ""] + lines[later:]
@@ -137,20 +136,11 @@ def _drop_empty_sections(lines: list[str], only: dt.date | None = None) -> list[
     return lines
 
 
-def parse_date(value: str, today: dt.date) -> dt.date:
-    value = value.strip().lower()
-    if value == "today":
-        return today
-    if value == "tomorrow":
-        return today + dt.timedelta(days=1)
-    names = [name.lower() for name in WEEKDAYS]
-    if value in names:
-        ahead = (names.index(value) - today.weekday()) % 7 or 7
-        return today + dt.timedelta(days=ahead)
-    try:
-        return dt.date.fromisoformat(value)
-    except ValueError:
-        raise BuddyError("Use today, tomorrow, a weekday or a date like 2026-12-31.") from None
+def _one_line(text: str) -> str:
+    text = " ".join(text.split())
+    if not text:
+        raise BuddyError("A task needs some text.")
+    return text
 
 
 class Inbox:
@@ -159,56 +149,79 @@ class Inbox:
         self.profile = profile
         self.path = vault / PROFILES[profile]
 
-    def _change(self, change):
+    def _change(self, change) -> str | None:
+        """Returns a token for undo, or None when nothing had to change."""
+        seen = {}
+
         def on_text(text):
             lines, newline = _split(text)
-            lines, result = change(lines)
-            return newline.join(lines), result
+            after = newline.join(change(lines))
+            seen.update(before=text, after=after)
+            return after, None
 
         try:
-            return edit(self.path, on_text)
+            edit(self.path, on_text)
         except FileNotFoundError:
             raise BuddyError(f"{self.path.name} was not found in the vault.") from None
+        return remember(self.path, **seen) if seen["before"] != seen["after"] else None
 
-    def add(self, text: str, date: dt.date) -> None:
-        text = " ".join(text.split())
-        if not text:
-            raise BuddyError("Write something to add first.")
-        self._change(lambda lines: (_insert(lines, date, [f"- [ ] {text}"]), None))
+    def add(self, text: str, date: dt.date) -> str | None:
+        line = f"- [ ] {_one_line(text)}"
+        return self._change(lambda lines: _insert(lines, date, [line]))
 
-    def set_done(self, task_id: str, done: bool) -> None:
+    def set_done(self, task_id: str, done: bool) -> str | None:
         def change(lines):
             _, task = _find(parse(lines), task_id)
             if task.done != done:
                 mark = "x" if done else " "
                 lines[task.line] = re.sub(r"\[.\]", f"[{mark}]", lines[task.line], count=1)
-            return lines, None
+            return lines
 
-        self._change(change)
+        return self._change(change)
 
-    def move(self, task_id: str, date: dt.date) -> None:
+    def edit(self, task_id: str, text: str) -> str | None:
+        text = _one_line(text)
+
+        def change(lines):
+            _, task = _find(parse(lines), task_id)
+            start = re.match(r"[ \t]*[-*+] \[.\] ?", lines[task.line])[0]
+            lines[task.line] = start.rstrip(" ") + " " + text
+            return lines
+
+        return self._change(change)
+
+    def delete(self, task_id: str) -> str | None:
+        """Takes everything under the task with it."""
+        def change(lines):
+            section, task = _find(parse(lines), task_id)
+            rest = lines[:task.line] + lines[task.end:]
+            return _drop_empty_sections(rest, section.date) if section.date else rest
+
+        return self._change(change)
+
+    def move(self, task_id: str, date: dt.date) -> str | None:
         def change(lines):
             section, task = _find(parse(lines), task_id)
             if task not in section.tasks:
                 raise BuddyError("Only a whole task can move, not a subtask.")
             if section.date == date:
-                return lines, None
+                return lines
             block = lines[task.line:task.end]
             rest = lines[:task.line] + lines[task.end:]
             if section.date:
                 rest = _drop_empty_sections(rest, section.date)
-            return _insert(rest, date, block), None
+            return _insert(rest, date, block)
 
-        self._change(change)
+        return self._change(change)
 
-    def clear(self) -> int:
+    def clear(self) -> str | None:
         """Same rule as the vault's own clear_completed_tasks.js: a ticked task
         goes together with everything under it."""
         def change(lines):
             finished = [t for s in parse(lines) for t in s.tasks if t.done and not t.indent]
             for task in reversed(finished):
                 lines = lines[:task.line] + lines[task.end:]
-            return (_drop_empty_sections(lines) if finished else lines), len(finished)
+            return _drop_empty_sections(lines) if finished else lines
 
         return self._change(change)
 
@@ -225,6 +238,7 @@ class Inbox:
             return {
                 "id": task.id,
                 "done": task.done,
+                "text": task.text,
                 **render(task.text, self.vault),
                 "children": [export(child) for child in task.children],
             }
@@ -233,7 +247,10 @@ class Inbox:
         dated = sorted((s for s in sections if s.tasks and s.date), key=lambda s: s.date)
         undated = [s for s in sections if s.tasks and not s.date]
         for section in dated + undated:
-            label = _label(section.date, today)
+            if not section.date:
+                label = "No date"
+            else:
+                label = "Earlier" if section.date < today else days.label(section.date, today)
             group = groups.setdefault(label, {"label": label, "tasks": []})
             group["tasks"] += [
                 {**export(task), "date": section.date.isoformat() if section.date else None}
@@ -246,20 +263,8 @@ class Inbox:
             for task in section.tasks
         )
         return {
-            "profile": self.profile,
             "url": note_url(self.vault, PROFILES[self.profile]),
             "due": due,
             "completed": sum(task.done for s in sections for task in s.tasks),
             "groups": list(groups.values()),
         }
-
-
-def _label(date: dt.date | None, today: dt.date) -> str:
-    if date is None:
-        return "No date"
-    days = (date - today).days
-    if days < 0:
-        return "Earlier"
-    if days < 2:
-        return ["Today", "Tomorrow"][days]
-    return f"{WEEKDAYS[date.weekday()][:3]} {date.day} {MONTHS[date.month - 1]}"

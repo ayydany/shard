@@ -6,8 +6,8 @@ import json
 import os
 import sys
 
-from . import BuddyError
-from .inbox import PROFILES, Inbox, parse_date
+from . import BuddyError, days
+from .inbox import PROFILES, Inbox
 from .vault import find_vault
 
 
@@ -28,8 +28,12 @@ def _parser() -> argparse.ArgumentParser:
     command("add", "add a task", "text").add_argument("--date", default="today", help="today, tomorrow, a weekday or YYYY-MM-DD")
     command("done", "tick a task", "id")
     command("undone", "untick a task", "id")
+    command("edit", "change a task's text", "id", "text")
+    command("delete", "delete a task and its subtasks", "id")
+    command("undo", "take back the last inbox change", "token", profile=None)
     command("move", "move a task to another day", "id", "date")
     command("clear", "remove ticked tasks")
+    command("profile", "choose what this machine shows: launchpad (follow it), personal, work or both", "choice", profile=None)
     command("journal", "add to the daily note", "text", profile=None).add_argument(
         "--date", default="today", help="today, yesterday or YYYY-MM-DD")
     command("dismiss", "dismiss a reminder", "key", profile=None)
@@ -127,6 +131,16 @@ def _run(args) -> None:
         return _swiftbar()
     if args.command == "resume":
         return _resume(args.key)
+    if args.command == "profile":
+        from .overview import choose_profile
+
+        choose_profile(args.choice)
+        return
+    if args.command == "undo":
+        from .undo import undo
+
+        undo(args.token)
+        return
     vault = find_vault()
     if args.command == "list":
         from .overview import overview
@@ -134,17 +148,17 @@ def _run(args) -> None:
         _print(overview(vault, today, args.max_age))
         return
     if args.command == "journal":
-        from . import attention
+        from . import obsidian
         from .journal import Journal
 
-        date = today - dt.timedelta(days=1) if args.date == "yesterday" else parse_date(args.date, today)
+        date = days.parse(args.date, today)
         if date > today:
             raise BuddyError("That day hasn't happened yet.")
         Journal(vault).add(args.text, date)
-        attention.forget()
+        obsidian.forget()
         return
     if args.command == "dismiss":
-        from .attention import dismiss
+        from .obsidian import dismiss
 
         dismiss(vault, args.key)
         return
@@ -155,20 +169,27 @@ def _run(args) -> None:
         _print([{**s, "live": live.get(s["session"])} for s in work_sessions(vault)])
         return
     inbox = Inbox(vault, args.profile)
+    if args.command == "start":
+        _start(inbox, args.id)
+        return
+    token = None
     if args.command == "add":
-        inbox.add(args.text, parse_date(args.date, today))
+        token = inbox.add(args.text, days.parse(args.date, today))
     elif args.command in ("done", "undone"):
-        inbox.set_done(args.id, args.command == "done")
+        token = inbox.set_done(args.id, args.command == "done")
+    elif args.command == "edit":
+        token = inbox.edit(args.id, args.text)
+    elif args.command == "delete":
+        token = inbox.delete(args.id)
     elif args.command == "move":
-        inbox.move(args.id, parse_date(args.date, today))
+        token = inbox.move(args.id, days.parse(args.date, today))
     elif args.command == "clear":
-        count = inbox.clear()
-        print(f"Removed {count} completed task{'' if count == 1 else 's'}.")
+        token = inbox.clear()
     elif args.command == "ask":
         from .desktop import ask
 
         text = ask(f"Add to {inbox.path.stem}:")
         if text:
-            inbox.add(text, today)
-    elif args.command == "start":
-        _start(inbox, args.id)
+            token = inbox.add(text, today)
+    # The widget reads the token from this line too.
+    print(f"Undo with: obsidian-buddy undo {token}" if token else "Nothing changed.")
