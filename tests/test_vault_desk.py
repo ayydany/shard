@@ -84,6 +84,17 @@ class InboxTest(Case):
         self.assertEqual((data["due"], data["completed"]), (3, 1))
         self.assertEqual(self.tasks()[-1]["children"][0]["plain"], "Child")
 
+    def test_next_task(self):
+        def upcoming():
+            return self.inbox.snapshot(TODAY)["next"]
+
+        self.assertEqual(upcoming(), {"plain": "Old task", "label": None})
+        for _ in range(3):
+            self.inbox.set_done(next(t["id"] for t in self.tasks() if not t["done"]), True)
+        self.assertEqual(upcoming(), {"plain": "Parent", "label": "Mon 28 Dec"})
+        self.inbox.set_done(self.id("Parent"), True)
+        self.assertIsNone(upcoming())
+
     def test_done_changes_only_its_own_line(self):
         self.inbox.set_done(self.id("Same", 1), True)
         self.assertEqual(self.note.read_text(), NOTE.replace("- [ ] Same\n- [ ] Same", "- [ ] Same\n- [x] Same"))

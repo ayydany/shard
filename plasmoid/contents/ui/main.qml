@@ -1,7 +1,5 @@
 import QtQuick
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
@@ -89,34 +87,9 @@ PlasmoidItem {
         onTriggered: root.reload(root.error !== "")
     }
 
-    compactRepresentation: MouseArea {
-        id: compact
-
-        readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-
-        Layout.minimumWidth: vertical ? 0 : row.implicitWidth
-        Layout.preferredWidth: Layout.minimumWidth
-        hoverEnabled: true
-        onClicked: root.expanded = !root.expanded
-
-        RowLayout {
-            id: row
-
-            anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing
-
-            Kirigami.Icon {
-                Layout.preferredWidth: Kirigami.Units.iconSizes.roundedIconSize(Math.min(compact.width || Infinity, compact.height))
-                Layout.preferredHeight: Layout.preferredWidth
-                active: compact.containsMouse
-                source: root.error ? "data-warning" : Plasmoid.icon
-            }
-            PlasmaComponents.Label {
-                font.weight: Font.Bold
-                text: root.due
-                visible: root.due > 0 && !compact.vertical
-            }
-        }
+    compactRepresentation: PanelButton {
+        desk: root
+        vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     }
 
     fullRepresentation: InboxView {

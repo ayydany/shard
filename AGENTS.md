@@ -9,7 +9,7 @@ SwiftBar menu for Claude work sessions on the work Mac. See `README.md` for use.
   front ends only call it. Standard library only, and it must run on Python 3.9,
   which is what macOS ships.
 - `plasmoid/`: the widget. `main.qml` talks to Plasma and the helper.
-  `InboxView.qml` and `TaskRow.qml` get everything through `desk`, so tests can
+  `PanelButton.qml`, `InboxView.qml` and `TaskRow.qml` get everything through `desk`, so tests can
   load them without Plasma.
 - `vaultdesk/swiftbar.py`: the menu text. `vaultdesk/sessions.py`: handoff notes
   and the live state that the Claude Code hooks write.
@@ -33,6 +33,6 @@ Never test writes against the real vault: set `VAULT_DESK_VAULT` to a copy with 
 ```bash
 python3 tests/test_vault_desk.py
 uv run --no-project --python 3.9 python tests/test_vault_desk.py
-QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_inbox.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests
 plasmawindowed com.ayydany.vaultdesk   # after ./install.sh, to look at it
 ```

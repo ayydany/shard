@@ -239,16 +239,20 @@ class Inbox:
                 {**export(task), "date": section.date.isoformat() if section.date else None}
                 for task in section.tasks
             ]
-        due = sum(
-            not task.done
-            for section in sections
-            if not section.date or section.date <= today
-            for task in section.tasks
-        )
+        waiting = [(s, t) for s in dated + undated for t in s.tasks if not t.done]
+        due = [(s, t) for s, t in waiting if not s.date or s.date <= today]
+        upcoming = None
+        if waiting:
+            section, task = (due or waiting)[0]
+            upcoming = {
+                "plain": render(task.text, self.vault)["plain"],
+                "label": None if due else _label(section.date, today),
+            }
         return {
             "profile": self.profile,
             "url": note_url(self.vault, PROFILES[self.profile]),
-            "due": due,
+            "due": len(due),
+            "next": upcoming,
             "completed": sum(task.done for s in sections for task in s.tasks),
             "groups": list(groups.values()),
         }
