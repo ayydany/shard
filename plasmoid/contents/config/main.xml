@@ -5,8 +5,9 @@
     <entry name="profile" type="String">
       <default>personal</default>
     </entry>
+    <!-- Empty means the icon that comes with the widget. -->
     <entry name="icon" type="String">
-      <default>view-task</default>
+      <default></default>
     </entry>
     <!-- today, always or never -->
     <entry name="showTask" type="String">

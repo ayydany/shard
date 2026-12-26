@@ -14,7 +14,7 @@ PlasmoidItem {
     readonly property var inbox: inboxes.find(entry => entry.profile === profile) ?? null
     readonly property int due: inbox?.due ?? 0
 
-    Plasmoid.icon: Plasmoid.configuration.icon
+    Plasmoid.icon: Plasmoid.configuration.icon || "view-task"
     toolTipMainText: "Inbox"
     toolTipSubText: error || (due === 1 ? "1 task for today" : `${due} tasks for today`)
     switchWidth: Kirigami.Units.gridUnit * 14

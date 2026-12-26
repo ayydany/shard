@@ -33,7 +33,9 @@ MouseArea {
             Layout.preferredWidth: Kirigami.Units.iconSizes.roundedIconSize(button.vertical ? Math.min(button.width, button.height) : button.height)
             Layout.preferredHeight: Layout.preferredWidth
             active: button.containsMouse
-            source: button.desk.error ? "data-warning" : button.settings.icon
+            fallback: "view-task"
+            isMask: String(source).endsWith("-symbolic.svg")
+            source: button.desk.error ? "data-warning" : button.settings.icon || Qt.resolvedUrl("../icons/vault-desk-symbolic.svg")
         }
         ScrollingLabel {
             id: label

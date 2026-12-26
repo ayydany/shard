@@ -17,20 +17,29 @@ KCM.SimpleKCM {
     property alias cfg_scrolling: scrolling.checked
 
     Kirigami.FormLayout {
-        QQC2.Button {
+        RowLayout {
             Kirigami.FormData.label: "Icon:"
-            icon.name: page.cfg_icon
-            text: "Choose…"
-            onClicked: iconDialog.open()
 
-            IconThemes.IconDialog {
-                id: iconDialog
+            QQC2.Button {
+                icon.name: page.cfg_icon
+                icon.source: page.cfg_icon ? "" : Qt.resolvedUrl("../icons/vault-desk-symbolic.svg")
+                text: "Choose…"
+                onClicked: iconDialog.open()
 
-                onIconNameChanged: {
-                    if (iconName) {
-                        page.cfg_icon = iconName;
+                IconThemes.IconDialog {
+                    id: iconDialog
+
+                    onIconNameChanged: {
+                        if (iconName) {
+                            page.cfg_icon = iconName;
+                        }
                     }
                 }
+            }
+            QQC2.Button {
+                enabled: page.cfg_icon !== ""
+                text: "Use default"
+                onClicked: page.cfg_icon = ""
             }
         }
 
