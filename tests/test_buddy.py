@@ -12,10 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from vaultdesk import DeskError, desktop, hooks, sessions, swiftbar  # noqa: E402
-from vaultdesk.cli import main  # noqa: E402
-from vaultdesk.inbox import Inbox, parse_date  # noqa: E402
-from vaultdesk.markup import render  # noqa: E402
+from buddy import BuddyError, desktop, hooks, sessions, swiftbar  # noqa: E402
+from buddy.cli import main  # noqa: E402
+from buddy.inbox import Inbox, parse_date  # noqa: E402
+from buddy.markup import render  # noqa: E402
 
 TODAY = dt.date(2026, 12, 26)
 NOTE = """---
@@ -63,7 +63,7 @@ class Case(unittest.TestCase):
         self.note = self.vault / "00 Inbox/Personal Inbox.md"
         self.note.write_text(NOTE)
         (self.vault / "00 Inbox/Work Inbox.md").write_text("# Inbox\n")
-        env = {"XDG_STATE_HOME": str(self.root / "state"), "VAULT_DESK_VAULT": str(self.vault),
+        env = {"XDG_STATE_HOME": str(self.root / "state"), "OBSIDIAN_BUDDY_VAULT": str(self.vault),
                "CLAUDE_CONFIG_DIR": str(self.root / "claude")}
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
@@ -114,7 +114,7 @@ class InboxTest(Case):
     def test_changed_task_is_refused(self):
         task = self.id("Old task")
         self.note.write_text(NOTE.replace("Old task", "Old task, reworded"))
-        with self.assertRaises(DeskError):
+        with self.assertRaises(BuddyError):
             self.inbox.set_done(task, True)
 
     def test_add_to_existing_section(self):
@@ -156,7 +156,7 @@ class InboxTest(Case):
         self.assertEqual([p.name for p in self.note.parent.glob(".*")], [])
 
     def test_retries_when_the_note_changes_mid_edit(self):
-        from vaultdesk import vault
+        from buddy import vault
         real, calls = vault.read_text, []
 
         def racing(path):
@@ -175,7 +175,7 @@ class InboxTest(Case):
         self.assertEqual(parse_date("tomorrow", TODAY), dt.date(2026, 12, 27))
         self.assertEqual(parse_date("Monday", TODAY), dt.date(2026, 12, 28))
         self.assertEqual(parse_date("saturday", TODAY), dt.date(2027, 1, 2))
-        with self.assertRaises(DeskError):
+        with self.assertRaises(BuddyError):
             parse_date("someday", TODAY)
 
     def test_markup(self):
@@ -258,7 +258,7 @@ class SessionTest(Case):
             self.assertEqual(sessions.live_sessions(), {})
 
     def test_session_id_cannot_leave_the_state_folder(self):
-        with self.assertRaises(DeskError):
+        with self.assertRaises(BuddyError):
             self.fire("Stop", session="../../../etc/passwd")
 
     def test_hook_is_silent_even_on_bad_input(self):
@@ -322,7 +322,7 @@ class SettingsTest(Case):
         path = self.root / "claude/settings.json"
         path.parent.mkdir()
         path.write_text("{ nope")
-        with self.assertRaises(DeskError):
+        with self.assertRaises(BuddyError):
             hooks.update(True)
         self.assertEqual(path.read_text(), "{ nope")
 
@@ -338,7 +338,7 @@ class DesktopTest(unittest.TestCase):
 
     def test_notification_url(self):
         self.assertEqual(desktop.swiftbar_urls("A & B", "Wants to use Bash")[1],
-                         "swiftbar://notify?name=vault-desk&title=A%20%26%20B&body=Wants%20to%20use%20Bash")
+                         "swiftbar://notify?name=obsidian-buddy&title=A%20%26%20B&body=Wants%20to%20use%20Bash")
 
 
 if __name__ == "__main__":

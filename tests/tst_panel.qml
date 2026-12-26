@@ -8,7 +8,7 @@ Rectangle {
     readonly property var defaults: ({ icon: "view-task", showTask: "always", maxWidth: 200, fade: true, scrolling: true, scrollMode: 0, scrollSpeed: 3 })
 
     function set(changes) {
-        desk.settings = Object.assign({}, defaults, changes);
+        buddy.settings = Object.assign({}, defaults, changes);
     }
 
     color: "#181825"
@@ -16,7 +16,7 @@ Rectangle {
     width: 420
 
     QtObject {
-        id: desk
+        id: buddy
 
         property string error: ""
         property bool expanded: false
@@ -27,7 +27,7 @@ Rectangle {
     PanelButton {
         id: button
 
-        desk: desk
+        buddy: buddy
         height: parent.height
         width: vertical ? 30 : implicitWidth || row
         readonly property real row: children[0].implicitWidth
@@ -47,7 +47,7 @@ Rectangle {
 
         function init() {
             window.set({});
-            desk.expanded = false;
+            buddy.expanded = false;
             mouseMove(window, window.width - 1, window.height - 1);
         }
 
@@ -69,29 +69,29 @@ Rectangle {
 
         function test_text(data) {
             window.set({ showTask: data.show });
-            desk.inbox = data.inbox;
+            buddy.inbox = data.inbox;
             compare(shown("next"), data.next);
             compare(shown("count"), data.count);
         }
 
         function test_width_and_click() {
-            desk.inbox = { due: 0, next: { plain: "Hi", label: null } };
+            buddy.inbox = { due: 0, next: { plain: "Hi", label: null } };
             verify(part("next").width < 100);
             verify(!part("next").moving);
-            desk.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
+            buddy.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
             wait(50);
             compare(part("next").width, 200);
             window.set({ maxWidth: 120 });
             wait(50);
             compare(part("next").width, 120);
             mouseClick(button);
-            verify(desk.expanded);
+            verify(buddy.expanded);
         }
 
         function test_scrolling() {
             const label = part("next");
             window.set({ scrollSpeed: 10 });
-            desk.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
+            buddy.inbox = { due: 1, next: { plain: "A task that is far too long to fit ".repeat(4), label: "Today" } };
             verify(label.moving);
             compare(label.offset, 0);
             tryVerify(() => label.offset < -5, 4000);
@@ -106,7 +106,7 @@ Rectangle {
         }
 
         function test_vertical_panel_shows_only_the_icon() {
-            desk.inbox = { due: 2, next: { plain: "Water", label: "Today" } };
+            buddy.inbox = { due: 2, next: { plain: "Water", label: "Today" } };
             button.vertical = true;
             compare(shown("next"), null);
             compare(shown("count"), null);

@@ -31,7 +31,7 @@ PlasmoidItem {
     // Runs the helper, then reloads. `done` is called only when it worked.
     function run(args, done) {
         shell.exec(args, (code, out, err) => {
-            root.error = code === 0 ? "" : (err.trim() || "The vault-desk helper did not run.");
+            root.error = code === 0 ? "" : (err.trim() || "The obsidian-buddy helper did not run.");
             if (code === 0 && done) {
                 done();
             }
@@ -42,7 +42,7 @@ PlasmoidItem {
     function reload(keepError) {
         shell.exec(["list"], (code, out, err) => {
             if (code !== 0) {
-                root.error = err.trim() || "The vault-desk helper did not run. Run install.sh again.";
+                root.error = err.trim() || "The obsidian-buddy helper did not run. Run install.sh again.";
                 return;
             }
             if (!keepError) {
@@ -67,7 +67,7 @@ PlasmoidItem {
 
         function exec(args, callback) {
             // The number makes each command its own source, even when repeated.
-            const command = `"$HOME/.local/bin/vault-desk" ${args.map(root.quote).join(" ")} #${++count}`;
+            const command = `"$HOME/.local/bin/obsidian-buddy" ${args.map(root.quote).join(" ")} #${++count}`;
             callbacks[command] = callback;
             connectSource(command);
         }
@@ -89,11 +89,11 @@ PlasmoidItem {
     }
 
     compactRepresentation: PanelButton {
-        desk: root
+        buddy: root
         vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     }
 
-    fullRepresentation: InboxView {
-        desk: root
+    fullRepresentation: BuddyView {
+        buddy: root
     }
 }

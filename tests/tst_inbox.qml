@@ -15,7 +15,7 @@ Item {
     }
 
     QtObject {
-        id: desk
+        id: buddy
 
         property var calls: []
         property bool expanded: false
@@ -34,11 +34,11 @@ Item {
         }
     }
 
-    InboxView {
+    BuddyView {
         id: view
 
         anchors.fill: parent
-        desk: desk
+        buddy: buddy
     }
 
     TestCase {
@@ -60,10 +60,10 @@ Item {
         }
 
         function init() {
-            desk.calls = [];
-            desk.profile = "personal";
+            buddy.calls = [];
+            buddy.profile = "personal";
             view.openTasks = {};
-            desk.inboxes = [
+            buddy.inboxes = [
                 { profile: "personal", url: "", due: 1, completed: 1, groups: [
                     { label: "Today", tasks: [window.task("a"), window.task("b", { done: true })] },
                     { label: "Tomorrow", tasks: [window.task("c", { children: [window.task("c1")] })] }
@@ -78,16 +78,16 @@ Item {
             verify(field.activeFocus, "the field has focus straight away");
             field.text = "  -buy it's milk ";
             keyClick(Qt.Key_Return);
-            compare(desk.calls, ["add --profile personal --date today -- -buy it's milk"]);
+            compare(buddy.calls, ["add --profile personal --date today -- -buy it's milk"]);
             compare(field.text, "");
             keyClick(Qt.Key_Return);
-            compare(desk.calls.length, 1);
+            compare(buddy.calls.length, 1);
         }
 
         function test_tick_and_untick() {
             mouseClick(find("check", 0));
             mouseClick(find("check", 1));
-            compare(desk.calls, ["done --profile personal a", "undone --profile personal b"]);
+            compare(buddy.calls, ["done --profile personal a", "undone --profile personal b"]);
         }
 
         function test_subtasks_open_and_tick() {
@@ -96,7 +96,7 @@ Item {
             compare(find("list").count, 6);
             wait(50); // let the list lay out
             mouseClick(find("check", 3));
-            compare(desk.calls, ["done --profile personal c1"]);
+            compare(buddy.calls, ["done --profile personal c1"]);
         }
 
         function test_move() {
@@ -105,14 +105,14 @@ Item {
             keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Return);
-            compare(desk.calls, ["move --profile personal a tomorrow"]);
+            compare(buddy.calls, ["move --profile personal a tomorrow"]);
             wait(400); // the closing menu still takes clicks
         }
 
         function test_clear_and_empty_profile() {
             mouseClick(find("clear"));
-            compare(desk.calls, ["clear --profile personal"]);
-            desk.setProfile("work");
+            compare(buddy.calls, ["clear --profile personal"]);
+            buddy.setProfile("work");
             compare(find("list").count, 0);
             verify(!find("clear"));
         }

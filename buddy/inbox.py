@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import DeskError
+from . import BuddyError
 from .markup import render
 from .vault import INBOX_DIR, edit, note_url, read_text
 
@@ -104,7 +104,7 @@ def _find(sections: list[Section], task_id: str) -> tuple[Section, Task]:
         for task in walk(section.tasks):
             if task.id == task_id:
                 return section, task
-    raise DeskError("That task has changed or is no longer in the inbox.")
+    raise BuddyError("That task has changed or is no longer in the inbox.")
 
 
 def _insert(lines: list[str], date: dt.date, block: list[str]) -> list[str]:
@@ -150,7 +150,7 @@ def parse_date(value: str, today: dt.date) -> dt.date:
     try:
         return dt.date.fromisoformat(value)
     except ValueError:
-        raise DeskError("Use today, tomorrow, a weekday or a date like 2026-12-31.") from None
+        raise BuddyError("Use today, tomorrow, a weekday or a date like 2026-12-31.") from None
 
 
 class Inbox:
@@ -168,12 +168,12 @@ class Inbox:
         try:
             return edit(self.path, on_text)
         except FileNotFoundError:
-            raise DeskError(f"{self.path.name} was not found in the vault.") from None
+            raise BuddyError(f"{self.path.name} was not found in the vault.") from None
 
     def add(self, text: str, date: dt.date) -> None:
         text = " ".join(text.split())
         if not text:
-            raise DeskError("Write something to add first.")
+            raise BuddyError("Write something to add first.")
         self._change(lambda lines: (_insert(lines, date, [f"- [ ] {text}"]), None))
 
     def set_done(self, task_id: str, done: bool) -> None:
@@ -190,7 +190,7 @@ class Inbox:
         def change(lines):
             section, task = _find(parse(lines), task_id)
             if task not in section.tasks:
-                raise DeskError("Only a whole task can move, not a subtask.")
+                raise BuddyError("Only a whole task can move, not a subtask.")
             if section.date == date:
                 return lines, None
             block = lines[task.line:task.end]
@@ -219,7 +219,7 @@ class Inbox:
         try:
             sections = parse(_split(read_text(self.path))[0])
         except FileNotFoundError:
-            raise DeskError(f"{self.path.name} was not found in the vault.") from None
+            raise BuddyError(f"{self.path.name} was not found in the vault.") from None
 
         def export(task: Task) -> dict:
             return {

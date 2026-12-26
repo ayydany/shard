@@ -9,7 +9,7 @@ import org.kde.plasma.extras as PlasmaExtras
 PlasmaExtras.Representation {
     id: view
 
-    required property var desk
+    required property var buddy
     property var openTasks: ({})
     readonly property var profiles: ["personal", "work"]
 
@@ -22,7 +22,7 @@ PlasmaExtras.Representation {
                 task.children.forEach(child => add(child, depth + 1));
             }
         };
-        for (const group of desk.inbox?.groups ?? []) {
+        for (const group of buddy.inbox?.groups ?? []) {
             rows.push({ label: group.label });
             group.tasks.forEach(task => add(task, 0));
         }
@@ -44,7 +44,7 @@ PlasmaExtras.Representation {
     function submit() {
         const text = field.text.trim();
         if (text) {
-            desk.run(["add", "--profile", desk.profile, "--date", day.currentValue, "--", text], () => field.clear());
+            buddy.run(["add", "--profile", buddy.profile, "--date", day.currentValue, "--", text], () => field.clear());
         }
     }
 
@@ -55,10 +55,10 @@ PlasmaExtras.Representation {
     Component.onCompleted: focusField()
 
     Connections {
-        target: view.desk
+        target: view.buddy
         function onExpandedChanged() {
-            if (view.desk.expanded) {
-                view.desk.reload(false);
+            if (view.buddy.expanded) {
+                view.buddy.reload(false);
                 Qt.callLater(view.focusField);
             }
         }
@@ -71,7 +71,7 @@ PlasmaExtras.Representation {
             RowLayout {
                 PlasmaComponents.TabBar {
                     Layout.fillWidth: true
-                    currentIndex: view.profiles.indexOf(view.desk.profile)
+                    currentIndex: view.profiles.indexOf(view.buddy.profile)
 
                     Repeater {
                         model: ["Personal", "Work"]
@@ -81,10 +81,10 @@ PlasmaExtras.Representation {
                             required property string modelData
 
                             text: {
-                                const due = view.desk.inboxes.find(entry => entry.profile === view.profiles[index])?.due ?? 0;
+                                const due = view.buddy.inboxes.find(entry => entry.profile === view.profiles[index])?.due ?? 0;
                                 return due ? `${modelData} (${due})` : modelData;
                             }
-                            onClicked: view.desk.setProfile(view.profiles[index])
+                            onClicked: view.buddy.setProfile(view.profiles[index])
                         }
                     }
                 }
@@ -92,8 +92,8 @@ PlasmaExtras.Representation {
                     display: PlasmaComponents.AbstractButton.IconOnly
                     icon.name: "document-open"
                     text: "Open in Obsidian"
-                    onClicked: Qt.openUrlExternally(view.desk.inbox.url)
-                    enabled: view.desk.inbox !== null
+                    onClicked: Qt.openUrlExternally(view.buddy.inbox.url)
+                    enabled: view.buddy.inbox !== null
 
                     PlasmaComponents.ToolTip.text: text
                     PlasmaComponents.ToolTip.visible: hovered
@@ -142,7 +142,7 @@ PlasmaExtras.Representation {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
             color: Kirigami.Theme.negativeTextColor
-            text: view.desk.error
+            text: view.buddy.error
             visible: text !== ""
             wrapMode: Text.Wrap
         }
@@ -186,7 +186,7 @@ PlasmaExtras.Representation {
 
                         TaskRow {
                             depth: row.modelData.depth
-                            desk: view.desk
+                            buddy: view.buddy
                             open: view.openTasks[task.id] === true
                             task: row.modelData.task
                             onToggleOpen: view.openTasks = Object.assign({}, view.openTasks, { [task.id]: !open })
@@ -198,7 +198,7 @@ PlasmaExtras.Representation {
                     anchors.centerIn: parent
                     iconName: "checkmark"
                     text: "Nothing in this inbox"
-                    visible: list.count === 0 && view.desk.error === "" && view.desk.inbox !== null
+                    visible: list.count === 0 && view.buddy.error === "" && view.buddy.inbox !== null
                     width: parent.width - Kirigami.Units.gridUnit * 4
                 }
             }
@@ -207,20 +207,20 @@ PlasmaExtras.Representation {
 
     footer: PlasmaExtras.PlasmoidHeading {
         position: PlasmaComponents.ToolBar.Footer
-        visible: (view.desk.inbox?.completed ?? 0) > 0
+        visible: (view.buddy.inbox?.completed ?? 0) > 0
 
         contentItem: RowLayout {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.smallSpacing
                 opacity: 0.75
-                text: `${view.desk.inbox?.completed ?? 0} completed`
+                text: `${view.buddy.inbox?.completed ?? 0} completed`
             }
             PlasmaComponents.ToolButton {
                 icon.name: "edit-clear-all"
                 text: "Clear completed"
                 objectName: "clear"
-                onClicked: view.desk.run(["clear", "--profile", view.desk.profile])
+                onClicked: view.buddy.run(["clear", "--profile", view.buddy.profile])
             }
         }
     }

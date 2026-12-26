@@ -6,7 +6,7 @@ import org.kde.plasma.components as PlasmaComponents
 RowLayout {
     id: row
 
-    required property var desk
+    required property var buddy
     required property int depth
     required property bool open
     required property var task
@@ -34,7 +34,7 @@ RowLayout {
         // Centred on the first line of text.
         Layout.topMargin: Kirigami.Units.smallSpacing + Math.round((metrics.height - implicitHeight) / 2)
         checked: row.task.done
-        onToggled: row.desk.run([checked ? "done" : "undone", "--profile", row.desk.profile, row.task.id])
+        onToggled: row.buddy.run([checked ? "done" : "undone", "--profile", row.buddy.profile, row.task.id])
     }
 
     PlasmaComponents.Label {
@@ -89,7 +89,7 @@ RowLayout {
                     required property string modelData
 
                     text: `Move to ${modelData}`
-                    onTriggered: row.desk.run(["move", "--profile", row.desk.profile, row.task.id, modelData.toLowerCase()])
+                    onTriggered: row.buddy.run(["move", "--profile", row.buddy.profile, row.task.id, modelData.toLowerCase()])
                 }
             }
         }

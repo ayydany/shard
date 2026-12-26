@@ -6,13 +6,13 @@ import json
 import os
 import sys
 
-from . import DeskError
+from . import BuddyError
 from .inbox import PROFILES, Inbox, parse_date
 from .vault import find_vault
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="vault-desk", description="Inbox tasks and Claude work sessions from the Obsidian vault.")
+    parser = argparse.ArgumentParser(prog="obsidian-buddy", description="Inbox tasks and Claude work sessions from the Obsidian vault.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     def command(name, help_text, *arguments, profile="personal"):
@@ -75,12 +75,12 @@ def _resume(key: str) -> None:
 
     match = next((s for s in work_sessions(find_vault()) if s["key"] == key), None)
     if not match or not match["session"]:
-        raise DeskError("That work session is no longer active.")
+        raise BuddyError("That work session is no longer active.")
     if match["session"] in live_sessions():
-        raise DeskError("That session is already open in a terminal.")
+        raise BuddyError("That session is already open in a terminal.")
     folder = session_folder(match["session"])
     if not folder:
-        raise DeskError("That session isn't on this machine.")
+        raise BuddyError("That session isn't on this machine.")
     open_claude(folder, "--resume", match["session"])
 
 
@@ -101,12 +101,12 @@ def main(argv: list[str] | None = None) -> int:
         try:
             _hook()
         except Exception as error:  # noqa: BLE001
-            if os.environ.get("VAULT_DESK_DEBUG"):
-                print(f"vault-desk: {error}", file=sys.stderr)
+            if os.environ.get("OBSIDIAN_BUDDY_DEBUG"):
+                print(f"obsidian-buddy: {error}", file=sys.stderr)
         return 0
     try:
         _run(args)
-    except DeskError as error:
+    except BuddyError as error:
         print(error, file=sys.stderr)
         return 1
     return 0

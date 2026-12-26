@@ -9,7 +9,7 @@ import re
 import time
 from pathlib import Path
 
-from . import DeskError
+from . import BuddyError
 from .vault import INBOX_DIR, lock, note_url, state_dir, write_text
 
 SESSION_ROOTS = ["20 Active Efforts/Work/Sessions", INBOX_DIR]
@@ -213,7 +213,7 @@ def record(event: dict) -> tuple[bool, dict, str | None]:
     """Store one hook event. Returns (state changed, entry, notification)."""
     session = event.get("session_id") or ""
     if not SESSION_ID.fullmatch(session):
-        raise DeskError("The hook event has no usable session ID.")
+        raise BuddyError("The hook event has no usable session ID.")
     path = _live_dir() / f"{session}.json"
     with lock("live"):
         try:

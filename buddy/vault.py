@@ -10,20 +10,20 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
-from . import DeskError
+from . import BuddyError
 
 INBOX_DIR = "00 Inbox"
 
 
 def state_dir() -> Path:
     base = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state"
-    path = Path(base) / "vault-desk"
+    path = Path(base) / "obsidian-buddy"
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 
 
 def find_vault() -> Path:
-    override = os.environ.get("VAULT_DESK_VAULT")
+    override = os.environ.get("OBSIDIAN_BUDDY_VAULT")
     if override:
         return Path(override).expanduser()
     if sys.platform == "darwin":
@@ -38,7 +38,7 @@ def find_vault() -> Path:
         path = Path(entry.get("path", ""))
         if (path / INBOX_DIR).is_dir():
             return path
-    raise DeskError("No Obsidian vault with a '00 Inbox' folder was found. Set VAULT_DESK_VAULT.")
+    raise BuddyError("No Obsidian vault with a '00 Inbox' folder was found. Set OBSIDIAN_BUDDY_VAULT.")
 
 
 def note_url(vault: Path, target: str) -> str:
@@ -62,7 +62,7 @@ def read_text(path: Path) -> str:
 def write_text(path: Path, text: str) -> None:
     """Replace a file in one step, so a reader never sees half of it."""
     path = Path(os.path.realpath(path))
-    fd, temp = tempfile.mkstemp(prefix=".vault-desk-", dir=path.parent)
+    fd, temp = tempfile.mkstemp(prefix=".obsidian-buddy-", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
             handle.write(text)
@@ -87,4 +87,4 @@ def edit(path: Path, change):
             if read_text(path) == before:
                 write_text(path, after)
                 return result
-    raise DeskError(f"{path.name} keeps changing. Try again in a moment.")
+    raise BuddyError(f"{path.name} keeps changing. Try again in a moment.")

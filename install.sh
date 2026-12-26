@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# Install or update Vault Desk for this machine. Safe to run again.
+# Install or update Obsidian Buddy for this machine. Safe to run again.
 #   Linux: the helper and the Plasma widget
 #   macOS: the helper, the SwiftBar menu and the Claude Code hooks
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-command=$HOME/.local/bin/vault-desk
+command=$HOME/.local/bin/obsidian-buddy
 
 if [[ -e $command && ! -L $command ]]; then
     echo "$command already exists and is not a link, so nothing was installed." >&2
     exit 1
 fi
 mkdir -p "${command%/*}"
-ln -sfn "$repo/bin/vault-desk" "$command"
+ln -sfn "$repo/bin/obsidian-buddy" "$command"
 "$command" list >/dev/null
 echo "Helper: $command"
 
 case $(uname -s) in
 Linux)
-    id=com.ayydany.vaultdesk
+    id=com.ayydany.obsidianbuddy
     if [[ -d $HOME/.local/share/plasma/plasmoids/$id ]]; then
         kpackagetool6 --type Plasma/Applet --upgrade "$repo/plasmoid"
         echo "Plasma shows the new version after: systemctl --user restart plasma-plasmashell.service"
     else
         kpackagetool6 --type Plasma/Applet --install "$repo/plasmoid"
-        echo "Add 'Vault Desk' to a panel from Add Widgets."
+        echo "Add 'Obsidian Buddy' to a panel from Add Widgets."
     fi
     ;;
 Darwin)
@@ -36,17 +36,17 @@ Darwin)
         echo "choose $HOME/.config/swiftbar as the plugin folder, then run this script again." >&2
         exit 1
     fi
-    cat >"$plugins/vault-desk.1m.sh" <<PLUGIN
+    cat >"$plugins/obsidian-buddy.1m.sh" <<PLUGIN
 #!/bin/sh
-# <xbar.title>Vault Desk</xbar.title>
+# <xbar.title>Obsidian Buddy</xbar.title>
 # <xbar.desc>Claude work sessions and the Work Inbox</xbar.desc>
 # <swiftbar.refreshOnOpen>true</swiftbar.refreshOnOpen>
 # <swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
 # <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
 exec "$command" swiftbar
 PLUGIN
-    chmod +x "$plugins/vault-desk.1m.sh"
-    echo "SwiftBar menu: $plugins/vault-desk.1m.sh"
+    chmod +x "$plugins/obsidian-buddy.1m.sh"
+    echo "SwiftBar menu: $plugins/obsidian-buddy.1m.sh"
     "$command" hooks install
     open -g "swiftbar://refreshallplugins"
     echo "Claude sessions that are already open show up after they are restarted."

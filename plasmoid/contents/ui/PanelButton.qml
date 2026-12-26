@@ -8,11 +8,11 @@ import org.kde.plasma.components as PlasmaComponents
 MouseArea {
     id: button
 
-    required property var desk
+    required property var buddy
     property bool vertical: false
-    readonly property var settings: desk.settings
-    readonly property var next: desk.inbox?.next ?? null
-    readonly property int due: desk.inbox?.due ?? 0
+    readonly property var settings: buddy.settings
+    readonly property var next: buddy.inbox?.next ?? null
+    readonly property int due: buddy.inbox?.due ?? 0
     readonly property bool showText: next !== null && !vertical
         && (settings.showTask === "always" || settings.showTask === "today" && next.label === "Today")
 
@@ -21,7 +21,7 @@ MouseArea {
     Layout.minimumWidth: vertical ? 0 : row.implicitWidth
     Layout.preferredWidth: Layout.minimumWidth
     hoverEnabled: true
-    onClicked: desk.expanded = !desk.expanded
+    onClicked: buddy.expanded = !buddy.expanded
 
     RowLayout {
         id: row
@@ -35,7 +35,7 @@ MouseArea {
             active: button.containsMouse
             fallback: "view-task"
             isMask: String(source).endsWith("-symbolic.svg")
-            source: button.desk.error ? "data-warning" : button.settings.icon || Qt.resolvedUrl("../icons/vault-desk-symbolic.svg")
+            source: button.buddy.error ? "data-warning" : button.settings.icon || Qt.resolvedUrl("../icons/obsidian-buddy-symbolic.svg")
         }
         ScrollingLabel {
             id: label
