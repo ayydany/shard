@@ -1,73 +1,60 @@
-# Shard
+<p align="center">
+  <img src="plasmoid/contents/icons/shard.svg" alt="" width="88" height="88">
+</p>
 
-Reach parts of an Obsidian vault without opening Obsidian.
+<h1 align="center">Shard</h1>
 
-- **Linux (Plasma 6):** a gem in the panel, and an app window with the same tabs.
-  It opens on Today: what is due, what needs attention, and whether you wrote in
-  the journal. A personal machine also has tabs for tasks, reminders and the
-  journal. A work machine has tasks and agent sessions.
-- **macOS:** a SwiftBar menu for Claude Code work sessions. It shows which ones
-  need an answer, what comes next in each, and resumes them in a terminal. It
-  also has the Work Inbox.
+<p align="center">
+  <strong>A small piece of your Obsidian vault, on the desktop.</strong><br>
+  Tasks, reminders and the journal in the KDE panel. Claude Code work sessions in the Mac menu bar.
+</p>
+
+<p align="center">
+  <img alt="Shard's Today page: a reminder, an overdue task, today's tasks and a prompt to write in the journal, with a sidebar on the left." src="docs/today.webp" width="640">
+</p>
+
+## Features
+
+- **Today:** what is due, what needs attention and whether you wrote in the journal.
+- **Tasks:** add, edit, tick, move, delete and clear, with undo.
+- **Journal and reminders:** write to the daily note, and see the vault's own reminders.
+- **Panel icon:** dimmed when all is quiet, yellow for a warning, red when urgent. Today's tasks scroll beside it.
+- **Work sessions:** what comes next in each, which ones wait for an answer, and a way to resume them.
+
+Each machine follows its Launchpad profile in Obsidian, personal or work. The button at the bottom of the sidebar overrides it.
 
 ## Install
 
-```bash
-./install.sh
+| System          | Needs                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Linux, Plasma 6 | Python 3                                                                                           |
+| macOS           | [SwiftBar](https://github.com/swiftbar/SwiftBar) with a plugin folder, Apple's Command Line Tools  |
+
+```sh
+git clone git@github.com:ayydany/shard.git
+cd shard && ./install.sh
 ```
 
-Run it again after pulling changes. The checkout has to stay where it is, because
-`~/.local/bin/shard` links to it.
+On Linux, add **Shard** to a panel or open it from the application menu. On macOS, the script also adds hooks to `~/.claude/settings.json` for live status, and keeps a backup.
 
-On Linux, add **Shard** to a panel and set its shortcut in the widget's
-settings. The cursor starts in the field of the open tab. **Shard** is in
-the application menu too.
+Keep the checkout where it is, because `~/.local/bin/shard` links to it. Run the script again after pulling changes.
 
-Each machine follows its own Launchpad profile. The button beside the tabs, or
-`shard profile`, can fix it to personal, work or both.
+## Command line
 
-On macOS, first run `brew install swiftbar`, open it and choose a plugin folder.
-The script then adds the menu, and adds hooks to `~/.claude/settings.json` (the
-old file is kept as `settings.json.before-shard`). Python comes from Apple's
-command line tools: `xcode-select --install`.
-
-## In the panel
-
-The gem is dimmed when nothing is due, yellow when there is a warning and red when
-something is urgent. Next to it, today's tasks and urgent reminders take turns.
-Without any, only the gem shows. Point at it to see everything.
-
-The settings change the icon, when text shows, its width, and how it scrolls.
-
-Double-click a task to edit it, or right-click it for more. Editing, moving,
-deleting and clearing can be undone for a few seconds, as long as nothing else has
-changed the inbox since.
-
-Reminders come from the vault's own `AttentionModel`, so Obsidian has to be open to
-update them. Tasks and the journal work without it.
-
-## Live status
-
-The hooks record only the state, folder, title and process ID of each open
-session in `~/.local/state/shard`. The menu shows a count when a session is
-blocked, and a notification appears when Claude has been waiting for you.
-
-If the menu never shows live sessions, hooks may be switched off by a managed
-Claude Code policy.
-
-To stop: `shard hooks remove`, then delete the SwiftBar plugin.
-
-## Settings
-
-Environment variables, only needed when the defaults are wrong:
-
-- `SHARD_VAULT`: the vault folder. Default: the first vault Obsidian knows
-  that has a `00 Inbox` folder.
-- `SHARD_REPOS`: where Claude opens for a `#claude` inbox task. Default:
-  `~/repos`.
-
-Run `shard --help` for the commands. Agents can use them too:
-
-```bash
-shard add --profile work --date tomorrow "Check the rollout"
+```sh
+shard add --date tomorrow "Water the plants"
+shard journal "Finished the book"
+shard profile work
+shard --help
 ```
+
+## Good to know
+
+- Tasks and the journal work with Obsidian closed. Reminders need it open to update.
+- Undo covers the latest change to an inbox, and refuses if the tasks have changed since.
+- Shard finds the vault by its `00 Inbox` folder. Set `SHARD_VAULT` to use another one, and `SHARD_REPOS` for where Claude opens inbox tasks.
+- To remove the Claude Code hooks, run `shard hooks remove`.
+
+## Development
+
+The helper in `shard/` holds the logic, uses only Python's standard library and runs on 3.9 or newer. The KDE views are in `plasmoid/`. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
