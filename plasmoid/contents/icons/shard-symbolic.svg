@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <!-- The drawing is 16 px tall at size 22, like the tray icons beside it. -->
+  <style id="current-color-scheme" type="text/css">.ColorScheme-Text { color: #cdd6f4; }</style>
+  <g class="ColorScheme-Text" fill="currentColor">
+    <path d="M14.9 3 7 7.2 4.4 13.4 10.3 10.8Z"/>
+    <path opacity=".75" d="M15.7 3.4 17.8 9.4 14.8 15.2 8.6 18.8 11.1 11.2Z"/>
+    <path opacity=".92" d="M10.1 11.8 4.3 14.4 7.3 19Z"/>
+  </g>
+</svg>

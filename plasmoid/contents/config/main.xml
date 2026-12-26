@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- The name of the open tab. The first one shows if it is not there. -->
+    <entry name="tab" type="String">
+      <default>today</default>
+    </entry>
+    <!-- Empty means the icon that comes with the widget. -->
+    <entry name="icon" type="String">
+      <default></default>
+    </entry>
+    <entry name="tint" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- today, always or never -->
+    <entry name="showTask" type="String">
+      <default>today</default>
+    </entry>
+    <entry name="maxWidth" type="Int">
+      <default>200</default>
+      <min>50</min>
+      <max>1000</max>
+    </entry>
+    <entry name="rotate" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="fade" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="scrolling" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- The order of ScrollingLabel.Scroll -->
+    <entry name="scrollMode" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="scrollSpeed" type="Int">
+      <default>3</default>
+      <min>1</min>
+      <max>10</max>
+    </entry>
+  </group>
+</kcfg>
