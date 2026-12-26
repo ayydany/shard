@@ -12,6 +12,8 @@ KCM.SimpleKCM {
     property string cfg_showTask
     property int cfg_scrollMode
     property alias cfg_fade: fade.checked
+    property alias cfg_rotate: rotate.checked
+    property alias cfg_tint: tint.checked
     property alias cfg_maxWidth: maxWidth.value
     property alias cfg_scrollSpeed: scrollSpeed.value
     property alias cfg_scrolling: scrolling.checked
@@ -43,11 +45,17 @@ KCM.SimpleKCM {
             }
         }
 
+        QQC2.CheckBox {
+            id: tint
+
+            text: "Colour it when something needs attention"
+        }
+
         QQC2.ComboBox {
-            Kirigami.FormData.label: "Show the task:"
+            Kirigami.FormData.label: "Show the text:"
             currentIndex: indexOfValue(page.cfg_showTask)
             model: [
-                { text: "Only when it's for today", value: "today" },
+                { text: "Only for today or when urgent", value: "today" },
                 { text: "Always", value: "always" },
                 { text: "Never", value: "never" }
             ]
@@ -69,9 +77,16 @@ KCM.SimpleKCM {
             valueFromText: text => parseInt(text) || from
         }
 
+        QQC2.CheckBox {
+            id: rotate
+
+            enabled: page.cfg_showTask !== "never"
+            text: "Take turns when there are several"
+        }
+
         Item {
             Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: "Long tasks"
+            Kirigami.FormData.label: "Long text"
         }
 
         QQC2.CheckBox {

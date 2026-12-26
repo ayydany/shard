@@ -2,12 +2,16 @@
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
   <kcfgfile name=""/>
   <group name="General">
-    <entry name="profile" type="String">
+    <!-- personal, work, attention or journal -->
+    <entry name="tab" type="String">
       <default>personal</default>
     </entry>
     <!-- Empty means the icon that comes with the widget. -->
     <entry name="icon" type="String">
       <default></default>
+    </entry>
+    <entry name="tint" type="Bool">
+      <default>true</default>
     </entry>
     <!-- today, always or never -->
     <entry name="showTask" type="String">
@@ -17,6 +21,9 @@
       <default>200</default>
       <min>50</min>
       <max>1000</max>
+    </entry>
+    <entry name="rotate" type="Bool">
+      <default>true</default>
     </entry>
     <entry name="fade" type="Bool">
       <default>true</default>

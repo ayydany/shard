@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Desktop access to an Obsidian vault: a Plasma widget for the inbox on Linux, and a
-SwiftBar menu for Claude work sessions on the work Mac. See `README.md` for use.
+Desktop access to an Obsidian vault: a Plasma widget for tasks, reminders and the
+journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. See `README.md` for use.
 
 ## Layout
 
@@ -17,8 +17,13 @@ SwiftBar menu for Claude work sessions on the work Mac. See `README.md` for use.
 ## Rules
 
 - The vault's own guidelines apply to anything written there. Only the two inbox
-  notes are ever written, always through `vault.edit`, and never `date_modified`.
+  notes and daily notes are written, always through `vault.edit`, and never
+  `date_modified`. Dismissing a reminder goes through the vault's AttentionModel.
 - Address tasks by ID, never by line number. Sync and agents edit the notes too.
+- Reminder rules belong in the vault. `attention.py` only asks Obsidian for the
+  result, so do not repeat them here.
+- `overview.bar` decides what the panel shows. `PanelButton.qml` only draws it.
+- In QML, never start a property name with `on`: it is read as a signal handler.
 - `obsidian-buddy hook` must print nothing and exit 0. Claude reads the output of
   some hooks as context.
 - Keep employer names, links and note contents out of this repository, including
@@ -31,8 +36,8 @@ Never test writes against the real vault: set `OBSIDIAN_BUDDY_VAULT` to a copy w
 `00 Inbox` folder, and `XDG_STATE_HOME` to an empty folder.
 
 ```bash
-python3 tests/test_vault_desk.py
-uv run --no-project --python 3.9 python tests/test_vault_desk.py
+python3 tests/test_buddy.py
+uv run --no-project --python 3.9 python tests/test_buddy.py
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests
 plasmawindowed com.ayydany.obsidianbuddy   # after ./install.sh, to look at it
 ```

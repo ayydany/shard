@@ -2,8 +2,8 @@
 
 Reach parts of an Obsidian vault without opening Obsidian.
 
-- **Linux (Plasma 6):** a panel widget for the Personal and Work inbox. Add tasks,
-  tick them and their subtasks, move them to another day, clear completed ones.
+- **Linux (Plasma 6):** a gem in the panel. Click it for the Personal and Work
+  inbox, the vault's reminders, and today's journal.
 - **macOS:** a SwiftBar menu for Claude Code work sessions. It shows which ones
   need an answer, what comes next in each, and resumes them in a terminal. It
   also has the Work Inbox.
@@ -17,15 +17,24 @@ Reach parts of an Obsidian vault without opening Obsidian.
 Run it again after pulling changes. The checkout has to stay where it is, because
 `~/.local/bin/obsidian-buddy` links to it.
 
-On Linux, add **Obsidian Buddy** to a panel. Set its shortcut in the widget's settings;
-the cursor starts in the add field. The same settings choose the icon, when the
-next task shows in the panel (by default only when it is for today), its maximum
-width, and how long tasks scroll and fade.
+On Linux, add **Obsidian Buddy** to a panel and set its shortcut in the widget's
+settings. The cursor starts in the field of the open tab.
 
 On macOS, first run `brew install swiftbar`, open it and choose a plugin folder.
 The script then adds the menu, and adds hooks to `~/.claude/settings.json` (the
 old file is kept as `settings.json.before-obsidian-buddy`). Python comes from Apple's
 command line tools: `xcode-select --install`.
+
+## In the panel
+
+The gem is dimmed when nothing is due, yellow when there is a warning and red when
+something is urgent. Next to it, today's tasks and urgent reminders take turns.
+Without any, only the gem shows. Point at it to see everything.
+
+The settings change the icon, when text shows, its width, and how it scrolls.
+
+Reminders come from the vault's own `AttentionModel`, so Obsidian has to be open to
+update them. Tasks and the journal work without it.
 
 ## Live status
 

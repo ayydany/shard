@@ -12,6 +12,7 @@ Item {
 
     property string text: ""
     property int maxWidth: 200
+    property real minWidth: 0
     property bool scrolling: true
     property int scrollMode: ScrollingLabel.Scroll.Always
     property int speed: 3
@@ -25,7 +26,9 @@ Item {
     readonly property real distance: label.implicitWidth + gap
     property real offset: 0
 
-    implicitWidth: Math.ceil(Math.min(label.implicitWidth, maxWidth))
+    signal roundFinished()
+
+    implicitWidth: Math.ceil(Math.min(Math.max(label.implicitWidth, minWidth), maxWidth))
     implicitHeight: label.implicitHeight
     clip: overflows
 
@@ -55,6 +58,9 @@ Item {
             property: "offset"
             target: root
             to: -root.distance
+        }
+        ScriptAction {
+            script: root.roundFinished()
         }
     }
 

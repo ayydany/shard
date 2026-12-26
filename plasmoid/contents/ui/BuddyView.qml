@@ -10,46 +10,38 @@ PlasmaExtras.Representation {
     id: view
 
     required property var buddy
-    property var openTasks: ({})
-    readonly property var profiles: ["personal", "work"]
+    readonly property var tabs: [
+        { name: "personal", label: "Personal" },
+        { name: "work", label: "Work" },
+        { name: "attention", label: "Reminders" },
+        { name: "journal", label: "Journal" }
+    ]
+    readonly property bool isInbox: buddy.tab === "personal" || buddy.tab === "work"
+    readonly property var inbox: inboxOf(buddy.tab)
 
-    // Headings, tasks and opened subtasks as one flat list.
-    readonly property var rows: {
-        const rows = [];
-        const add = (task, depth) => {
-            rows.push({ task, depth });
-            if (view.openTasks[task.id]) {
-                task.children.forEach(child => add(child, depth + 1));
-            }
-        };
-        for (const group of buddy.inbox?.groups ?? []) {
-            rows.push({ label: group.label });
-            group.tasks.forEach(task => add(task, 0));
-        }
-        return rows;
-    }
-
-    onRowsChanged: {
-        const y = list.contentY;
-        list.model = rows;
-        list.contentY = Math.max(0, Math.min(y, list.contentHeight - list.height));
-    }
-
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+    Layout.minimumWidth: Kirigami.Units.gridUnit * 22
+    Layout.preferredWidth: Kirigami.Units.gridUnit * 26
     Layout.minimumHeight: Kirigami.Units.gridUnit * 18
     Layout.preferredHeight: Kirigami.Units.gridUnit * 26
     collapseMarginsHint: true
 
+    function inboxOf(name) {
+        return buddy.content?.inboxes.find(entry => entry.profile === name) ?? null;
+    }
+
     function submit() {
         const text = field.text.trim();
         if (text) {
-            buddy.run(["add", "--profile", buddy.profile, "--date", day.currentValue, "--", text], () => field.clear());
+            buddy.run(["add", "--profile", buddy.tab, "--date", day.currentValue, "--", text], () => field.clear());
         }
     }
 
     function focusField() {
-        field.forceActiveFocus(Qt.ShortcutFocusReason);
+        if (buddy.tab === "journal") {
+            journal.focusField();
+        } else if (view.isInbox) {
+            field.forceActiveFocus(Qt.ShortcutFocusReason);
+        }
     }
 
     Component.onCompleted: focusField()
@@ -62,46 +54,37 @@ PlasmaExtras.Representation {
                 Qt.callLater(view.focusField);
             }
         }
+        function onTabChanged() {
+            Qt.callLater(view.focusField);
+        }
     }
 
     header: PlasmaExtras.PlasmoidHeading {
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            RowLayout {
-                PlasmaComponents.TabBar {
-                    Layout.fillWidth: true
-                    currentIndex: view.profiles.indexOf(view.buddy.profile)
+            PlasmaComponents.TabBar {
+                Layout.fillWidth: true
+                currentIndex: view.tabs.findIndex(tab => tab.name === view.buddy.tab)
 
-                    Repeater {
-                        model: ["Personal", "Work"]
+                Repeater {
+                    model: view.tabs
 
-                        PlasmaComponents.TabButton {
-                            required property int index
-                            required property string modelData
+                    PlasmaComponents.TabButton {
+                        required property var modelData
+                        readonly property int count: modelData.name === "attention"
+                            ? view.buddy.content?.attention.items.length ?? 0 : view.inboxOf(modelData.name)?.due ?? 0
 
-                            text: {
-                                const due = view.buddy.inboxes.find(entry => entry.profile === view.profiles[index])?.due ?? 0;
-                                return due ? `${modelData} (${due})` : modelData;
-                            }
-                            onClicked: view.buddy.setProfile(view.profiles[index])
-                        }
+                        objectName: "tab"
+                        text: count ? `${modelData.label} (${count})` : modelData.label
+                        onClicked: view.buddy.setTab(modelData.name)
                     }
-                }
-                PlasmaComponents.ToolButton {
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    icon.name: "document-open"
-                    text: "Open in Obsidian"
-                    onClicked: Qt.openUrlExternally(view.buddy.inbox.url)
-                    enabled: view.buddy.inbox !== null
-
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
             }
 
             RowLayout {
+                visible: view.isInbox
+
                 PlasmaComponents.TextField {
                     id: field
 
@@ -131,6 +114,17 @@ PlasmaExtras.Representation {
                     text: "Add task"
                     onClicked: view.submit()
                 }
+                PlasmaComponents.ToolButton {
+                    display: PlasmaComponents.AbstractButton.IconOnly
+                    enabled: view.inbox !== null
+                    icon.name: "document-open"
+                    text: "Open in Obsidian"
+                    onClicked: Qt.openUrlExternally(view.inbox.url)
+
+                    PlasmaComponents.ToolTip.text: text
+                    PlasmaComponents.ToolTip.visible: hovered
+                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                }
             }
         }
     }
@@ -147,80 +141,45 @@ PlasmaExtras.Representation {
             wrapMode: Text.Wrap
         }
 
-        PlasmaComponents.ScrollView {
-            Layout.fillWidth: true
+        TaskList {
             Layout.fillHeight: true
-            PlasmaComponents.ScrollBar.horizontal.policy: PlasmaComponents.ScrollBar.AlwaysOff
+            Layout.fillWidth: true
+            buddy: view.buddy
+            inbox: view.inbox
+            visible: view.isInbox
+        }
+        ReminderList {
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            buddy: view.buddy
+            visible: view.buddy.tab === "attention"
+        }
+        JournalPage {
+            id: journal
 
-            ListView {
-                id: list
-
-                objectName: "list"
-                bottomMargin: Kirigami.Units.smallSpacing
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
-                reuseItems: false
-
-                delegate: Loader {
-                    id: row
-
-                    required property var modelData
-
-                    width: ListView.view.width
-                    sourceComponent: modelData.task ? taskRow : headingRow
-
-                    Component {
-                        id: headingRow
-
-                        PlasmaExtras.Heading {
-                            leftPadding: Kirigami.Units.largeSpacing
-                            level: 5
-                            opacity: 0.75
-                            text: row.modelData.label
-                            topPadding: Kirigami.Units.largeSpacing
-                        }
-                    }
-
-                    Component {
-                        id: taskRow
-
-                        TaskRow {
-                            depth: row.modelData.depth
-                            buddy: view.buddy
-                            open: view.openTasks[task.id] === true
-                            task: row.modelData.task
-                            onToggleOpen: view.openTasks = Object.assign({}, view.openTasks, { [task.id]: !open })
-                        }
-                    }
-                }
-
-                PlasmaExtras.PlaceholderMessage {
-                    anchors.centerIn: parent
-                    iconName: "checkmark"
-                    text: "Nothing in this inbox"
-                    visible: list.count === 0 && view.buddy.error === "" && view.buddy.inbox !== null
-                    width: parent.width - Kirigami.Units.gridUnit * 4
-                }
-            }
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            buddy: view.buddy
+            visible: view.buddy.tab === "journal"
         }
     }
 
     footer: PlasmaExtras.PlasmoidHeading {
         position: PlasmaComponents.ToolBar.Footer
-        visible: (view.buddy.inbox?.completed ?? 0) > 0
+        visible: (view.inbox?.completed ?? 0) > 0
 
         contentItem: RowLayout {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.smallSpacing
                 opacity: 0.75
-                text: `${view.buddy.inbox?.completed ?? 0} completed`
+                text: `${view.inbox?.completed ?? 0} completed`
             }
             PlasmaComponents.ToolButton {
                 icon.name: "edit-clear-all"
-                text: "Clear completed"
                 objectName: "clear"
-                onClicked: view.buddy.run(["clear", "--profile", view.buddy.profile])
+                text: "Clear completed"
+                onClicked: view.buddy.run(["clear", "--profile", view.buddy.tab])
             }
         }
     }

@@ -7,16 +7,20 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
-    property var inboxes: []
+    // The helper's answer: inboxes, attention, journal and bar.
+    property var content: null
     property string error: ""
     readonly property var settings: Plasmoid.configuration
-    readonly property string profile: Plasmoid.configuration.profile
-    readonly property var inbox: inboxes.find(entry => entry.profile === profile) ?? null
-    readonly property int due: inbox?.due ?? 0
+    readonly property string tab: Plasmoid.configuration.tab
 
     Plasmoid.icon: Plasmoid.configuration.icon || "view-task"
-    toolTipMainText: "Inbox"
-    toolTipSubText: error || (due === 1 ? "1 task for today" : `${due} tasks for today`)
+    toolTipMainText: "Obsidian Buddy"
+    toolTipSubText: {
+        const lines = content?.bar.summary ?? [];
+        const more = lines.length > 8 ? [`and ${lines.length - 8} more`] : [];
+        return error || lines.slice(0, 8).concat(more).join("\n") || "Nothing needs you right now";
+    }
+    toolTipTextFormat: Text.PlainText
     switchWidth: Kirigami.Units.gridUnit * 14
     switchHeight: Kirigami.Units.gridUnit * 14
 
@@ -24,8 +28,8 @@ PlasmoidItem {
         return "'" + String(value).replace(/'/g, "'\\''") + "'";
     }
 
-    function setProfile(name) {
-        Plasmoid.configuration.profile = name;
+    function setTab(name) {
+        Plasmoid.configuration.tab = name;
     }
 
     // Runs the helper, then reloads. `done` is called only when it worked.
@@ -40,7 +44,7 @@ PlasmoidItem {
     }
 
     function reload(keepError) {
-        shell.exec(["list"], (code, out, err) => {
+        shell.exec(["list", "--max-age", expanded ? 30 : 300], (code, out, err) => {
             if (code !== 0) {
                 root.error = err.trim() || "The obsidian-buddy helper did not run. Run install.sh again.";
                 return;
@@ -51,7 +55,7 @@ PlasmoidItem {
             // Keep the list still, and its scroll position, when nothing changed.
             if (out !== shell.lastList) {
                 shell.lastList = out;
-                root.inboxes = JSON.parse(out).inboxes;
+                root.content = JSON.parse(out);
             }
         });
     }

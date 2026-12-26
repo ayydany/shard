@@ -12,10 +12,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from buddy import BuddyError, desktop, hooks, sessions, swiftbar  # noqa: E402
+from buddy import BuddyError, attention, desktop, hooks, sessions, swiftbar  # noqa: E402
 from buddy.cli import main  # noqa: E402
 from buddy.inbox import Inbox, parse_date  # noqa: E402
+from buddy.journal import Journal  # noqa: E402
 from buddy.markup import render  # noqa: E402
+from buddy.overview import bar  # noqa: E402
 
 TODAY = dt.date(2026, 12, 26)
 NOTE = """---
@@ -83,21 +85,6 @@ class InboxTest(Case):
         self.assertEqual([g["label"] for g in data["groups"]], ["Earlier", "Today", "Mon 28 Dec"])
         self.assertEqual((data["due"], data["completed"]), (3, 1))
         self.assertEqual(self.tasks()[-1]["children"][0]["plain"], "Child")
-
-    def test_next_task(self):
-        def upcoming():
-            return self.inbox.snapshot(TODAY)["next"]
-
-        self.assertEqual(upcoming(), {"plain": "Same", "label": "Today"})
-        self.inbox.set_done(self.id("Same", 0), True)
-        self.inbox.set_done(self.id("Same", 1), True)
-        self.assertEqual(upcoming(), {"plain": "Old task", "label": "Earlier"})
-        self.inbox.set_done(self.id("Old task"), True)
-        self.assertEqual(upcoming(), {"plain": "Parent", "label": "Mon 28 Dec"})
-        self.inbox.set_done(self.id("Parent"), True)
-        self.assertIsNone(upcoming())
-        self.note.write_text("- [ ] Loose\n")
-        self.assertEqual(upcoming(), {"plain": "Loose", "label": None})
 
     def test_done_changes_only_its_own_line(self):
         self.inbox.set_done(self.id("Same", 1), True)
@@ -191,6 +178,136 @@ class InboxTest(Case):
         with contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(main(["done", "nope"]), 1)
         self.assertIn("no longer in the inbox", err.getvalue())
+
+
+TEMPLATE = """---
+title: {{date:YYYY-MM-DD, dddd}}
+date_created: {{date:YYYY-MM-DDTHH:mm:ss}}
+---
+
+# {{date:YYYY-MM-DD, dddd}}
+
+> [[{{date-1d:YYYY-MM-DD dddd}}|Yesterday]] [[{{date+1d:YYYY-MM-DD dddd}}|Tomorrow]]
+
+## What Happened Today
+
+
+
+---
+
+```dataviewjs
+await dv.view("x")
+```
+"""
+
+
+class JournalTest(Case):
+    def setUp(self):
+        super().setUp()
+        (self.vault / ".obsidian").mkdir()
+        self.configure()
+        (self.vault / "Template.md").write_text(TEMPLATE)
+        self.day = self.vault / "40 Chronology/2026/12 December/2026-12-26 Saturday.md"
+        self.journal = Journal(self.vault)
+
+    def configure(self, pattern="YYYY/MM MMMM/YYYY-MM-DD dddd"):
+        (self.vault / ".obsidian/daily-notes.json").write_text(
+            json.dumps({"format": pattern, "folder": "40 Chronology", "template": "Template.md"}))
+
+    def test_creates_the_note_then_adds_paragraphs(self):
+        self.journal.add("Went  for a\nwalk", TODAY)
+        text = self.day.read_text()
+        self.assertIn("title: 2026-12-26, Saturday\n", text)
+        self.assertRegex(text, r"date_created: 2026-12-26T\d\d:\d\d:\d\d\n")
+        self.assertIn("[[2026-12-25 Friday|Yesterday]] [[2026-12-27 Sunday|Tomorrow]]", text)
+        self.assertIn("## What Happened Today\n\nWent for a walk\n\n---\n", text)
+        self.journal.add("Second\n\n--- third", TODAY)
+        self.assertIn("Went for a walk\n\nSecond\n\n\\--- third\n\n---\n\n```dataviewjs", self.day.read_text())
+        self.assertNotIn("{{", text)
+
+    def test_snapshot(self):
+        self.journal.add("A [[Place]]", TODAY - dt.timedelta(days=1))
+        days = self.journal.snapshot(TODAY)
+        self.assertEqual([day["label"] for day in days], ["Today", "Yesterday", "Thu 24 Dec", "Wed 23 Dec"])
+        self.assertEqual((days[0]["url"], days[0]["paragraphs"]), (None, []))
+        self.assertIn(">Place</a>", days[1]["paragraphs"][0])
+
+    def test_refuses_what_it_cannot_do_safely(self):
+        self.configure("gggg-[W]ww")
+        with self.assertRaises(BuddyError):
+            Journal(self.vault).add("x", TODAY)
+        self.configure()
+        (self.vault / "Template.md").write_text("<% tp.date.now() %>")
+        with self.assertRaises(BuddyError):
+            Journal(self.vault).add("x", TODAY)
+        self.assertFalse(self.day.exists())
+        self.day.parent.mkdir(parents=True)
+        self.day.write_text("# No section\n")
+        with self.assertRaises(BuddyError):
+            Journal(self.vault).add("x", TODAY)
+        self.assertEqual(self.day.read_text(), "# No section\n")
+
+    def test_cli_refuses_the_future(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["journal", "--date", "2999-01-01", "x"]), 1)
+
+
+class AttentionTest(Case):
+    FOUND = [{"text": "**Yuki** backup due", "type": "warning", "key": "b"}, {"text": "IUC overdue", "type": "danger", "key": "a"}]
+
+    def test_caches_and_survives_a_closed_obsidian(self):
+        with mock.patch.object(attention, "_evaluate", return_value=self.FOUND) as ask:
+            first = attention.load(self.vault, 300, now=1000)
+            attention.load(self.vault, 300, now=1200)
+            self.assertEqual(ask.call_count, 1)
+        self.assertEqual([item["plain"] for item in first["items"]], ["IUC overdue", "Yuki backup due"])
+        with mock.patch.object(attention, "_evaluate", side_effect=BuddyError("Obsidian is closed.")) as ask:
+            later = attention.load(self.vault, 300, now=1400)
+            attention.load(self.vault, 300, now=1410)
+            self.assertEqual(ask.call_count, 1)
+            attention.load(self.vault, 300, now=1440)
+            self.assertEqual(ask.call_count, 2)
+        self.assertEqual((later["error"], len(later["items"])), ("Obsidian is closed.", 2))
+        self.assertTrue(later["checked"])
+        self.assertIsNone(first["checked"])
+
+    def test_reads_the_command_output(self):
+        def answer(stdout):
+            return mock.patch("subprocess.run", return_value=mock.Mock(stdout=stdout, stderr=""))
+
+        with answer('=> [{"text": "a => b"}]\n'):
+            self.assertEqual(attention._evaluate(self.vault, ""), [{"text": "a => b"}])
+        for bad in ("The CLI is unable to find Obsidian. Please", "Error: cJS is not defined", "=> undefined"):
+            with answer(bad), self.assertRaises(BuddyError):
+                attention._evaluate(self.vault, "")
+
+    def test_dismiss_quotes_the_key(self):
+        with mock.patch.object(attention, "_evaluate", return_value=False) as ask, self.assertRaises(BuddyError):
+            attention.dismiss(self.vault, 'x"); evil("')
+        self.assertIn('=== "x\\"); evil(\\""', ask.call_args[0][1])
+
+
+class BarTest(Case):
+    def bar(self, *needs):
+        inboxes = [Inbox(self.vault, profile).snapshot(TODAY) for profile in ("personal", "work")]
+        return bar(inboxes, [{"plain": text, "level": level} for text, level in needs], TODAY)
+
+    def test_today_from_both_inboxes_then_urgent(self):
+        Inbox(self.vault, "work").add("Work thing", TODAY)
+        found = self.bar(("IUC overdue", "danger"), ("Backup soon", "warning"))
+        self.assertEqual(found["items"], ["Today: Same", "Today: Same", "Today: Work thing", "IUC overdue"])
+        self.assertEqual((found["now"], found["count"], found["level"]), (True, 5, "danger"))
+        self.assertEqual(found["summary"][-3:], ["Earlier: Old task", "IUC overdue", "Backup soon"])
+
+    def test_falls_back_to_the_next_task(self):
+        self.note.write_text(NOTE.replace("- [ ] Same\n", ""))
+        found = self.bar(("Backup soon", "warning"))
+        self.assertEqual((found["items"], found["now"], found["level"]), (["Earlier: Old task"], False, "warning"))
+        self.note.write_text("## 2026-12-28 Monday\n\n- [ ] Later\n")
+        found = self.bar()
+        self.assertEqual((found["items"], found["now"], found["count"], found["level"]), (["Mon 28 Dec: Later"], False, 0, "idle"))
+        self.note.write_text("# Inbox\n")
+        self.assertEqual(self.bar()["items"], [])
 
 
 class SessionTest(Case):

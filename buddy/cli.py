@@ -12,7 +12,7 @@ from .vault import find_vault
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="obsidian-buddy", description="Inbox tasks and Claude work sessions from the Obsidian vault.")
+    parser = argparse.ArgumentParser(prog="obsidian-buddy", description="Inbox tasks, journal, reminders and Claude work sessions from the Obsidian vault.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     def command(name, help_text, *arguments, profile="personal"):
@@ -23,12 +23,16 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument("--profile", choices=list(PROFILES), default=profile)
         return sub
 
-    command("list", "print both inboxes as JSON", profile=None)
+    command("list", "print everything the widget shows as JSON", profile=None).add_argument(
+        "--max-age", type=float, default=300, help="seconds before asking Obsidian for reminders again")
     command("add", "add a task", "text").add_argument("--date", default="today", help="today, tomorrow, a weekday or YYYY-MM-DD")
     command("done", "tick a task", "id")
     command("undone", "untick a task", "id")
     command("move", "move a task to another day", "id", "date")
     command("clear", "remove ticked tasks")
+    command("journal", "add to the daily note", "text", profile=None).add_argument(
+        "--date", default="today", help="today, yesterday or YYYY-MM-DD")
+    command("dismiss", "dismiss a reminder", "key", profile=None)
     command("ask", "add a task from a macOS dialog")
     command("start", "open Claude on a task", "id")
     command("sessions", "print active work sessions as JSON", profile=None)
@@ -125,7 +129,24 @@ def _run(args) -> None:
         return _resume(args.key)
     vault = find_vault()
     if args.command == "list":
-        _print({"today": today.isoformat(), "inboxes": [Inbox(vault, p).snapshot(today) for p in PROFILES]})
+        from .overview import overview
+
+        _print(overview(vault, today, args.max_age))
+        return
+    if args.command == "journal":
+        from . import attention
+        from .journal import Journal
+
+        date = today - dt.timedelta(days=1) if args.date == "yesterday" else parse_date(args.date, today)
+        if date > today:
+            raise BuddyError("That day hasn't happened yet.")
+        Journal(vault).add(args.text, date)
+        attention.forget()
+        return
+    if args.command == "dismiss":
+        from .attention import dismiss
+
+        dismiss(vault, args.key)
         return
     if args.command == "sessions":
         from .sessions import live_sessions, work_sessions

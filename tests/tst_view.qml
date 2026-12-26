@@ -1,5 +1,5 @@
 // Clicks through the real widget view with a stand-in for the Plasma part.
-// Run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_inbox.qml
+// Run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_view.qml
 import QtQuick
 import QtTest
 import "../plasmoid/contents/ui"
@@ -20,17 +20,16 @@ Item {
         property var calls: []
         property bool expanded: false
         property string error: ""
-        property string profile: "personal"
-        property var inboxes: []
-        readonly property var inbox: inboxes.find(entry => entry.profile === profile) ?? null
+        property string tab: "personal"
+        property var content: null
 
         function run(args, done) {
             calls.push(args.join(" "));
             done?.();
         }
         function reload() {}
-        function setProfile(name) {
-            profile = name;
+        function setTab(name) {
+            tab = name;
         }
     }
 
@@ -61,15 +60,20 @@ Item {
 
         function init() {
             buddy.calls = [];
-            buddy.profile = "personal";
-            view.openTasks = {};
-            buddy.inboxes = [
+            buddy.tab = "personal";
+            buddy.content = { inboxes: [
                 { profile: "personal", url: "", due: 1, completed: 1, groups: [
                     { label: "Today", tasks: [window.task("a"), window.task("b", { done: true })] },
                     { label: "Tomorrow", tasks: [window.task("c", { children: [window.task("c1")] })] }
                 ] },
                 { profile: "work", url: "", due: 0, completed: 0, groups: [] }
-            ];
+            ], attention: { error: null, checked: null, items: [
+                { key: "journal-1", level: "warning", plain: "Write", html: "Write" },
+                { key: "iuc", level: "danger", plain: "Pay", html: "Pay" }
+            ] }, journal: [
+                { date: "2026-12-26", label: "Today", url: "x", paragraphs: [] },
+                { date: "2026-12-25", label: "Yesterday", url: null, paragraphs: ["Ate cake"] }
+            ] };
             wait(50); // let the list lay out
         }
 
@@ -97,6 +101,8 @@ Item {
             wait(50); // let the list lay out
             mouseClick(find("check", 3));
             compare(buddy.calls, ["done --profile personal c1"]);
+            mouseClick(find("expand"));
+            compare(find("list").count, 5);
         }
 
         function test_move() {
@@ -112,9 +118,48 @@ Item {
         function test_clear_and_empty_profile() {
             mouseClick(find("clear"));
             compare(buddy.calls, ["clear --profile personal"]);
-            buddy.setProfile("work");
+            buddy.setTab("work");
             compare(find("list").count, 0);
             verify(!find("clear"));
+        }
+
+        function test_reminders() {
+            compare(find("tab", 2).text, "Reminders (2)");
+            mouseClick(find("tab", 2));
+            wait(50);
+            verify(!find("field"));
+            mouseClick(find("dismiss", 1));
+            compare(buddy.calls, ["dismiss -- iuc"]);
+            mouseClick(find("write"));
+            compare(buddy.tab, "journal");
+        }
+
+        function test_closed_obsidian() {
+            buddy.content = Object.assign({}, buddy.content, { attention: { error: "Obsidian is closed.", checked: "Sat 21:40", items: buddy.content.attention.items } });
+            buddy.tab = "attention";
+            wait(50);
+            compare(find("stale").text, "Obsidian is closed. Last checked Sat 21:40.");
+            verify(!find("dismiss"));
+        }
+
+        function test_journal() {
+            buddy.tab = "journal";
+            wait(50);
+            const editor = find("editor");
+            verify(editor.activeFocus);
+            editor.text = "Line one";
+            keyClick(Qt.Key_Return);
+            compare(buddy.calls, []);
+            editor.text = "A day\n\nand more";
+            keyClick(Qt.Key_Return, Qt.ControlModifier);
+            compare(buddy.calls, ["journal --date 2026-12-26 -- A day\n\nand more"]);
+            compare(editor.text, "");
+            mouseClick(find("day", 1));
+            verify(find("entry").text.includes("Ate cake"));
+            editor.text = "Late";
+            mouseClick(find("save"));
+            compare(buddy.calls[1], "journal --date 2026-12-25 -- Late");
+            mouseClick(find("day", 0));
         }
     }
 }
