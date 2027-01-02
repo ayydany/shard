@@ -1,1 +1,4 @@
 /bin/
+/dist/
+adapters/windows/*/bin/
+adapters/windows/*/obj/
