@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 
-// Draws the rows of any list tab. See overview.py for what they contain.
+// Draws the rows of any list tab. See overview.go for what they contain.
 PlasmaComponents.ScrollView {
     id: view
 

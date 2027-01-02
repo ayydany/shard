@@ -27,10 +27,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The system Python, because that is what bin/shard runs on. On macOS it
-      # is Apple's 3.9, the oldest version Shard supports.
-      - run: /usr/bin/python3 --version
-      - run: /usr/bin/python3 tests/test_shard.py
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # There are no dependencies to cache.
+          cache: false
+
+      - name: Check the formatting
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+      - run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
+      - run: go test -race ./...
 
       - name: Try the commands on a small vault
         run: scripts/smoke-test.sh
@@ -57,4 +64,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck install.sh scripts/*.sh
+      - run: shellcheck install.sh adapters/*/install.sh scripts/*.sh
