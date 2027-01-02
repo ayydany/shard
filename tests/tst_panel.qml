@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../plasmoid/contents/ui"
+import "../shard/adapters/kde/plasmoid/contents/ui"
 
 Rectangle {
     id: window

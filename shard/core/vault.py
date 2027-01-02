@@ -5,7 +5,6 @@ import contextlib
 import fcntl
 import json
 import os
-import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import quote
@@ -22,14 +21,11 @@ def state_dir() -> Path:
     return path
 
 
-def find_vault() -> Path:
+def find_vault(config: Path) -> Path:
+    """`config` is Obsidian's own list of vaults, which each system keeps elsewhere."""
     override = os.environ.get("SHARD_VAULT")
     if override:
         return Path(override).expanduser()
-    if sys.platform == "darwin":
-        config = Path.home() / "Library/Application Support/obsidian/obsidian.json"
-    else:
-        config = Path.home() / ".config/obsidian/obsidian.json"
     try:
         vaults = json.loads(config.read_text(encoding="utf-8")).get("vaults", {})
     except (OSError, ValueError):

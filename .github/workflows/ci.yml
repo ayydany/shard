@@ -57,4 +57,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck install.sh scripts/*.sh
+      - run: shellcheck install.sh shard/adapters/*/install.sh scripts/*.sh

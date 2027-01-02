@@ -1,10 +1,12 @@
-"""The macOS menu, in SwiftBar's text format."""
+"""The menu in SwiftBar's text format, and the links that talk to SwiftBar."""
 from __future__ import annotations
 
 import os
 import textwrap
 import time
+from urllib.parse import quote, urlencode
 
+PLUGIN = "shard"
 ORDER = ["waiting", "failed", "done", "running", "ready"]
 LOOK = {
     "waiting": ("Needs an answer", "exclamationmark.bubble.fill", "#df8e1d"),
@@ -13,6 +15,15 @@ LOOK = {
     "running": ("Running", "circle.dotted", "#1e66f5"),
     "ready": ("Open, nothing asked yet", "circle", "#7c7f93"),
 }
+
+
+def urls(title: str | None = None, body: str | None = None) -> list[str]:
+    """Links that refresh the menu and, with a body, show a notification."""
+    found = ["swiftbar://refreshplugin?" + urlencode({"name": PLUGIN})]
+    if body:
+        query = urlencode({"name": PLUGIN, "title": title or "Claude", "body": body}, quote_via=quote)
+        found.append("swiftbar://notify?" + query)
+    return found
 
 
 def clean(text: str) -> str:

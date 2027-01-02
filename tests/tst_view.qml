@@ -2,7 +2,7 @@
 // Run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_view.qml
 import QtQuick
 import QtTest
-import "../plasmoid/contents/ui"
+import "../shard/adapters/kde/plasmoid/contents/ui"
 
 Item {
     id: window

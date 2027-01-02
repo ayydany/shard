@@ -12,12 +12,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from shard import ShardError, days, desktop, hooks, obsidian, overview, sessions, swiftbar  # noqa: E402
+from shard.adapters import current, macos  # noqa: E402
+from shard.adapters.macos import swiftbar  # noqa: E402
 from shard.cli import main  # noqa: E402
-from shard.inbox import Inbox  # noqa: E402
-from shard.journal import Journal  # noqa: E402
-from shard.markup import render  # noqa: E402
-from shard.undo import undo  # noqa: E402
+from shard.core import ShardError, days, hooks, obsidian, overview, sessions  # noqa: E402
+from shard.core.inbox import Inbox  # noqa: E402
+from shard.core.journal import Journal  # noqa: E402
+from shard.core.markup import render  # noqa: E402
+from shard.core.undo import undo  # noqa: E402
 
 TODAY = dt.date(2026, 12, 26)
 NOTE = """---
@@ -180,7 +182,7 @@ class InboxTest(Case):
         self.assertEqual([p.name for p in self.note.parent.glob(".*")], [])
 
     def test_retries_when_the_note_changes_mid_edit(self):
-        from shard import vault
+        from shard.core import vault
         real, calls = vault.read_text, []
 
         def racing(path):
@@ -568,17 +570,35 @@ class SettingsTest(Case):
         self.assertEqual(path.read_text(), "{ nope")
 
 
-class DesktopTest(unittest.TestCase):
+class AdapterTest(unittest.TestCase):
     def test_mac_terminals(self):
         with mock.patch.dict(os.environ, {"SHELL": "/bin/zsh"}):
-            kitty = desktop.terminal_command("/w/my app", ["it's"], "darwin", kitty=True)
-            plain = desktop.terminal_command("/w/my app", ["it's"], "darwin", kitty=False)
+            with mock.patch.object(macos, "KITTY_APPS", [Path("/")]):
+                kitty = current("darwin").terminal_command("/w/my app", ["it's"])
+            with mock.patch.object(macos, "KITTY_APPS", []):
+                plain = current("darwin").terminal_command("/w/my app", ["it's"])
         self.assertEqual(kitty[:4], ["open", "-na", "kitty", "--args"])
         self.assertEqual(kitty[-1], "claude 'it'\"'\"'s'; exec /bin/zsh -l")
         self.assertEqual(plain[-1], "cd '/w/my app' && claude 'it'\"'\"'s'")
 
+    def test_linux(self):
+        with mock.patch.dict(os.environ, {"SHELL": "/bin/zsh"}):
+            command = current("linux").terminal_command("/w/my app", ["hi"])
+        self.assertEqual(command, ["kitty", "--single-instance", "--directory", "/w/my app", "/bin/zsh", "-lic",
+                                   "claude hi; exec /bin/zsh -l"])
+        with self.assertRaises(ShardError):
+            current("linux").ask("Add:")
+
+    def test_unknown_system_is_refused(self):
+        with self.assertRaises(ShardError):
+            current("win32")
+
+    def test_core_knows_no_desktop(self):
+        for path in Path(days.__file__).parent.glob("*.py"):
+            self.assertNotRegex(path.read_text(), r"sys\.platform|adapters|from \.\.", path.name)
+
     def test_notification_url(self):
-        self.assertEqual(desktop.swiftbar_urls("A & B", "Wants to use Bash")[1],
+        self.assertEqual(swiftbar.urls("A & B", "Wants to use Bash")[1],
                          "swiftbar://notify?name=shard&title=A%20%26%20B&body=Wants%20to%20use%20Bash")
 
 

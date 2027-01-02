@@ -1,2 +1,1 @@
-class ShardError(Exception):
-    """A problem worth showing to the user as one plain sentence."""
+"""Shard: `core` is the same everywhere, `adapters` fit it to each desktop."""

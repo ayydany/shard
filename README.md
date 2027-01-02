@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="plasmoid/contents/icons/shard.svg" alt="" width="88" height="88">
+  <img src="shard/adapters/kde/plasmoid/contents/icons/shard.svg" alt="" width="88" height="88">
 </p>
 
 <h1 align="center">Shard</h1>
@@ -57,6 +57,6 @@ shard --help
 
 ## Development
 
-The helper in `shard/` holds the logic, uses only Python's standard library and runs on 3.9 or newer. The KDE views are in `plasmoid/`. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
+`shard/core/` holds the logic and is the same on every system. `shard/adapters/` has a folder for each desktop, `kde` and `macos`, with its views and installer. The Python code uses only the standard library and runs on 3.9 or newer. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
 
 **CI** runs the tests on every push, on Linux, macOS and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z` and lists the merged pull requests.

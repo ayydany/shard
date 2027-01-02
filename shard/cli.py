@@ -5,10 +5,12 @@ import datetime as dt
 import json
 import os
 import sys
+from pathlib import Path
 
-from . import ShardError, days
-from .inbox import PROFILES, Inbox
-from .vault import find_vault
+from .adapters import current
+from .core import ShardError, days
+from .core.inbox import PROFILES, Inbox
+from .core.vault import find_vault
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -52,25 +54,35 @@ def _print(data) -> None:
     print(json.dumps(data, ensure_ascii=False))
 
 
+def _vault() -> Path:
+    return find_vault(current().obsidian_config())
+
+
+def _repos_folder() -> str:
+    for folder in (os.environ.get("SHARD_REPOS"), "~/repos", "~/Repos", "~"):
+        if folder and os.path.isdir(os.path.expanduser(folder)):
+            return os.path.expanduser(folder)
+    return "/"
+
+
 def _hook() -> None:
-    from .desktop import tell_swiftbar
-    from .sessions import record, work_sessions
+    from .core.sessions import record, work_sessions
 
     event = json.load(sys.stdin)
     changed, entry, notice = record(event)
     title = None
-    if notice and sys.platform == "darwin":
-        names = {s["session"]: s["title"] for s in work_sessions(find_vault())}
+    if notice:
+        names = {s["session"]: s["title"] for s in work_sessions(_vault())}
         title = names.get(event["session_id"]) or entry.get("title") or os.path.basename(entry.get("cwd") or "")
     if changed or notice:
-        tell_swiftbar(title, notice)
+        current().sessions_changed(title, notice)
 
 
 def _swiftbar() -> None:
-    from .sessions import live_sessions, session_folder, work_sessions
-    from .swiftbar import menu
+    from .core.sessions import live_sessions, session_folder, work_sessions
+    from .adapters.macos.swiftbar import menu
 
-    vault = find_vault()
+    vault = _vault()
     sessions = work_sessions(vault)
     folders = {s["key"]: session_folder(s["session"]) if s["session"] else None for s in sessions}
     launcher = os.path.abspath(sys.argv[0])
@@ -78,10 +90,9 @@ def _swiftbar() -> None:
 
 
 def _resume(key: str) -> None:
-    from .desktop import open_claude
-    from .sessions import live_sessions, session_folder, work_sessions
+    from .core.sessions import live_sessions, session_folder, work_sessions
 
-    match = next((s for s in work_sessions(find_vault()) if s["key"] == key), None)
+    match = next((s for s in work_sessions(_vault()) if s["key"] == key), None)
     if not match or not match["session"]:
         raise ShardError("That work session is no longer active.")
     if match["session"] in live_sessions():
@@ -89,14 +100,12 @@ def _resume(key: str) -> None:
     folder = session_folder(match["session"])
     if not folder:
         raise ShardError("That session isn't on this machine.")
-    open_claude(folder, "--resume", match["session"])
+    current().open_claude(folder, "--resume", match["session"])
 
 
 def _start(inbox: Inbox, task_id: str) -> None:
-    from .desktop import open_claude, repos_folder
-
     task = inbox.task(task_id)
-    open_claude(repos_folder(), (
+    current().open_claude(_repos_folder(), (
         f"Work on this task from my {inbox.path.stem} ({inbox.path}): {task.text}\n\n"
         "Read the vault's agent guidelines first. Tick the task only once it is verified done."
     ))
@@ -123,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
 def _run(args) -> None:
     today = dt.date.today()
     if args.command == "hooks":
-        from .hooks import update
+        from .core.hooks import update
 
         print(update(args.action == "install"))
         return
@@ -132,24 +141,24 @@ def _run(args) -> None:
     if args.command == "resume":
         return _resume(args.key)
     if args.command == "profile":
-        from .overview import choose_profile
+        from .core.overview import choose_profile
 
         choose_profile(args.choice)
         return
     if args.command == "undo":
-        from .undo import undo
+        from .core.undo import undo
 
         undo(args.token)
         return
-    vault = find_vault()
+    vault = _vault()
     if args.command == "list":
-        from .overview import overview
+        from .core.overview import overview
 
         _print(overview(vault, today, args.max_age))
         return
     if args.command == "journal":
-        from . import obsidian
-        from .journal import Journal
+        from .core import obsidian
+        from .core.journal import Journal
 
         date = days.parse(args.date, today)
         if date > today:
@@ -158,12 +167,12 @@ def _run(args) -> None:
         obsidian.forget()
         return
     if args.command == "dismiss":
-        from .obsidian import dismiss
+        from .core.obsidian import dismiss
 
         dismiss(vault, args.key)
         return
     if args.command == "sessions":
-        from .sessions import live_sessions, work_sessions
+        from .core.sessions import live_sessions, work_sessions
 
         live = live_sessions()
         _print([{**s, "live": live.get(s["session"])} for s in work_sessions(vault)])
@@ -186,9 +195,7 @@ def _run(args) -> None:
     elif args.command == "clear":
         token = inbox.clear()
     elif args.command == "ask":
-        from .desktop import ask
-
-        text = ask(f"Add to {inbox.path.stem}:")
+        text = current().ask(f"Add to {inbox.path.stem}:")
         if text:
             token = inbox.add(text, today)
     # The widget reads the token from this line too.

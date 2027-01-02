@@ -5,18 +5,24 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 
 ## Layout
 
-- `bin/shard` and `shard/`: the helper. It holds all the logic; both
-  front ends only call it. Standard library only, and it must run on Python 3.9,
-  which is what macOS ships.
-- `plasmoid/`: the widget. `main.qml` is the panel widget, `App.qml` the
-  window, and both get their data from `Backend.qml`.
-  The other files, except `ConfigPanel.qml`, get everything through `shard`, so tests can
-  load them without Plasma.
-- `shard/swiftbar.py`: the menu text. `shard/sessions.py`: handoff notes
-  and the live state that the Claude Code hooks write.
+- `bin/shard` and `shard/`: the helper. All logic is here and the views only call
+  it. Standard library only, and it must run on Python 3.9, which is what macOS
+  ships.
+- `shard/core/`: what is the same on every system. `sessions.py` has the handoff
+  notes and the live state that the Claude Code hooks write.
+- `shard/adapters/`: one folder per desktop, with its views and its `install.sh`.
+  `base.py` says what an adapter provides and `current()` picks one.
+  - `kde/plasmoid/`: the widget. `main.qml` is the panel widget, `App.qml` the
+    window, and both get their data from `Backend.qml`. The other files, except
+    `ConfigPanel.qml`, get everything through `shard`, so tests can load them
+    without Plasma.
+  - `macos/swiftbar.py`: the menu text.
+- `shard/cli.py`: the commands. It joins the core to the current adapter.
 
 ## Rules
 
+- `core` never imports from `adapters` or checks the platform. What differs per
+  system goes in `base.Adapter`, and `cli.py` passes it in.
 - The vault's own guidelines apply to anything written there. Only the two inbox
   notes and daily notes are written, always through `vault.edit`, and never
   `date_modified`. Dismissing a reminder goes through the vault's AttentionModel.
