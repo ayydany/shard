@@ -26,32 +26,41 @@ Each machine follows its Launchpad profile in Obsidian, personal or work. The bu
 
 ## Install
 
-| System          | Needs                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| Linux, Plasma 6 | [Go](https://go.dev/dl/), or a released helper                                                      |
-| macOS           | The same, and [SwiftBar](https://github.com/swiftbar/SwiftBar) with a plugin folder                 |
-| Windows 11      | Nothing else, see [below](#windows)                                                                 |
+Each [release](https://github.com/ayydany/shard/releases/latest) has one download per system, with everything in it. To update, install the newer one the same way.
+
+### Linux
+
+For Plasma 6. On an ARM computer, use `arm64` instead of `amd64`.
 
 ```sh
-git clone git@github.com:ayydany/shard.git
-cd shard && ./install.sh
+curl -L https://github.com/ayydany/shard/releases/latest/download/shard-linux-amd64.tar.gz | tar -xz
+shard/install.sh
 ```
 
-The script builds the helper when Go is installed, and otherwise downloads it from the latest release.
+Add **Shard** to a panel or open it from the application menu. After an update, restart Plasma with `systemctl --user restart plasma-plasmashell.service`.
 
-On Linux, add **Shard** to a panel or open it from the application menu. On macOS, the script also adds hooks to `~/.claude/settings.json` for live status, and keeps a backup.
+### macOS
 
-Keep the checkout where it is, because `~/.local/bin/shard` links to it. Run the script again after pulling changes.
+Needs [SwiftBar](https://github.com/swiftbar/SwiftBar) with a plugin folder. On an Intel Mac, use `amd64` instead of `arm64`.
+
+```sh
+curl -L https://github.com/ayydany/shard/releases/latest/download/shard-macos-arm64.tar.gz | tar -xz
+shard/install.sh
+```
+
+This also adds hooks to `~/.claude/settings.json` for live status, and keeps a backup.
+
+On both systems, you can delete the `shard` folder afterwards.
 
 ### Windows
 
-Download `shard-windows-amd64.zip` from the [latest release](https://github.com/ayydany/shard/releases/latest), extract it and run this in that folder:
+For Windows 11. Download `shard-windows-amd64.zip` from the [latest release](https://github.com/ayydany/shard/releases/latest), extract it and run this in that folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Shard then lives in the tray and starts when you sign in. Windows may put the icon behind the `^` arrow, and you can drag it out. To update, do the same with a newer zip. The programs are not signed, so Windows may warn about them.
+Shard then lives in the tray and starts when you sign in. Windows may put the icon behind the `^` arrow, and you can drag it out. The programs are not signed, so Windows may warn about them.
 
 ## Command line
 
@@ -74,4 +83,6 @@ shard --help
 
 The helper is written in Go, with only the standard library. `core/` holds the logic and is the same on every system. `adapters/` has a folder for each desktop, `kde`, `macos` and `windows`, with its views and installer. `cmd/shard/` is the command that joins them. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
 
-**CI** runs the tests on every push, on Linux, macOS and Windows, and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z`, lists the merged pull requests and attaches a helper for each system and the zip for Windows. `adapters/windows/package.sh` builds that zip on any system with Go and the .NET 10 SDK.
+**CI** runs the tests on every push, on Linux, macOS and Windows, and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z`, lists the merged pull requests and attaches the downloads. `scripts/package.sh` builds the ones for Linux and macOS, and `adapters/windows/package.sh` the one for Windows, which also needs the .NET 10 SDK.
+
+To run Shard from a checkout on Linux or macOS, install Go and run `./install.sh`. `~/.local/bin/shard` then links to the checkout, so keep it where it is.

@@ -3,9 +3,8 @@ name: Release
 # Run it from the Actions tab: it checks main, tags it and publishes a GitHub
 # release whose notes list the pull requests merged since the last release.
 #
-# It comes with a helper for each system, which install.sh gets on a machine
-# without Go, and a zip for Windows. This installs nothing: each machine updates with a pull and
-# ./install.sh.
+# It has one download for each system, with everything to install Shard there.
+# This installs nothing itself.
 
 on:
   workflow_dispatch:
@@ -47,14 +46,8 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Build the helpers
-        env:
-          CGO_ENABLED: 0
-        run: |
-          for system in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
-            GOOS="${system%/*}" GOARCH="${system#*/}" \
-              go build -trimpath -ldflags="-s -w" -o "dist/shard-${system/\//-}" ./cmd/shard
-          done
+      - name: Build the downloads for Linux and macOS
+        run: scripts/package.sh
 
       - uses: actions/setup-dotnet@v5
         with:

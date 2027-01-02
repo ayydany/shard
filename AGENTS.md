@@ -20,8 +20,10 @@ menu for Claude work sessions on the work Mac. See `README.md` for use.
   - `windows/app/`: the tray app, in C# with WPF. `PanelView` draws the same tabs
     and rows as the widget, and only `Backend.cs` knows the commands. `tests/`
     clicks through it, and needs Windows to run.
-- `bin/shard` is the built helper that `~/.local/bin/shard` links to. It is not in
-  Git, so build it again after a change.
+- `bin/shard` is the built helper that `~/.local/bin/shard` links to when installed
+  from a checkout. It is not in Git, so build it again after a change. A release
+  puts the helper in `~/.local/share/shard` instead, and must not need the download
+  after installing.
 
 ## Rules
 

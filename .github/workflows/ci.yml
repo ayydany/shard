@@ -131,6 +131,75 @@ jobs:
             dist/shard-windows-amd64.zip
             dist/pictures
 
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: shard-linux-macos
+          path: dist/shard-*
+
+  # Installs the downloads as people would, with no checkout and no Go.
+  install-linux:
+    needs: package
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 10
+    env:
+      SHARD_VAULT: /tmp/Vault
+    steps:
+      - run: pacman -Syu --noconfirm --needed kpackage libplasma
+      - uses: actions/download-artifact@v7
+        with:
+          name: shard-linux-macos
+      - name: Install it, twice, and delete the download
+        shell: bash
+        run: |
+          export HOME=/tmp/home
+          mkdir -p "$HOME" "$SHARD_VAULT/00 Inbox"
+          touch "$SHARD_VAULT/00 Inbox/Personal Inbox.md" "$SHARD_VAULT/00 Inbox/Work Inbox.md"
+          for _ in 1 2; do
+            tar -xzf shard-linux-amd64.tar.gz
+            shard/install.sh
+            rm -r shard
+          done
+          "$HOME/.local/bin/shard" list | grep '"tabs"' >/dev/null
+          test -f "$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml"
+
+  install-macos:
+    needs: package
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      SHARD_VAULT: /tmp/Vault
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: shard-linux-macos
+      - name: Set up SwiftBar
+        run: |
+          brew install --cask swiftbar
+          mkdir -p ~/plugins "$SHARD_VAULT/00 Inbox"
+          touch "$SHARD_VAULT/00 Inbox/Personal Inbox.md" "$SHARD_VAULT/00 Inbox/Work Inbox.md"
+          defaults write com.ameba.SwiftBar PluginDirectory ~/plugins
+      - name: Install it, twice, and delete the download
+        run: |
+          for _ in 1 2; do
+            tar -xzf shard-macos-arm64.tar.gz
+            xattr -w com.apple.quarantine '0081;00000000;Safari;' shard/helper
+            shard/install.sh
+            rm -r shard
+          done
+          ~/plugins/shard.1m.sh
+          grep 'shard hook' ~/.claude/settings.json >/dev/null
+
   scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 5
