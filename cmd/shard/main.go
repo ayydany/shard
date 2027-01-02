@@ -140,6 +140,10 @@ func commands(stdin io.Reader, stdout io.Writer) []command {
 				}
 				return inbox.Add(text, today)
 			})},
+		{"alarms", "ring for tasks with a time that has come", nil, nil, func(call) error { return ringAlarms() }},
+		{"ring", "show a task's alarm and wait for an answer", []string{"id"}, []option{profile}, func(call call) error {
+			return ring(core.Alarm{Inbox: call.options["profile"], ID: call.args[0]})
+		}},
 		{"start", "open Claude on a task", []string{"id"}, []option{profile},
 			func(call call) error { return start(call.options["profile"], call.args[0]) }},
 		{"sessions", "print active work sessions as JSON", nil, nil, func(call) error { return printSessions(stdout) }},
@@ -319,6 +323,54 @@ func openClaude(folder string, args ...string) error {
 		return err
 	}
 	return adapters.OpenClaude(adapter, folder, args...)
+}
+
+// ringAlarms leaves every alarm to its own process, because each waits for an
+// answer and the widget can't.
+func ringAlarms() error {
+	vault, err := findVault()
+	if err != nil {
+		return err
+	}
+	due, err := core.TakeAlarms(vault, time.Now())
+	if err != nil {
+		return err
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	var problems []error
+	for _, alarm := range due {
+		problems = append(problems, adapters.Detach([]string{self, "ring", "--profile", alarm.Inbox, alarm.ID}))
+	}
+	return errors.Join(problems...)
+}
+
+func ring(alarm core.Alarm) error {
+	vault, err := findVault()
+	if err != nil {
+		return err
+	}
+	title, text, err := alarm.Text(vault)
+	if err != nil || text == "" {
+		return err
+	}
+	adapter, err := adapters.For(runtime.GOOS)
+	if err != nil {
+		return err
+	}
+	answer, err := adapter.Ring(title, text)
+	if err != nil {
+		return err
+	}
+	switch answer {
+	case core.AnswerDone:
+		_, err = core.OpenInbox(vault, alarm.Inbox).SetDone(alarm.ID, true)
+	case core.AnswerSnooze:
+		err = alarm.Snooze(time.Now())
+	}
+	return err
 }
 
 func reposFolder() string {

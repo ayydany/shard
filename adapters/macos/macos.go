@@ -47,6 +47,11 @@ func (Adapter) Ask(prompt string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// Ring does not exist yet, and nothing on macOS looks for alarms.
+func (Adapter) Ring(string, string) (core.Answer, error) {
+	return "", core.Problem("Alarms only exist on Linux.")
+}
+
 // SessionsChanged refreshes the menu, and shows a notification for a notice.
 func (Adapter) SessionsChanged(title, notice string) error {
 	var problems []error

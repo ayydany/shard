@@ -71,6 +71,15 @@ Item {
         }
     }
 
+    // The helper makes sure that each alarm rings once, however many ask.
+    Timer {
+        interval: 10000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: shell.exec(["alarms"], () => {})
+    }
+
     Timer {
         interval: root.active ? 5000 : 30000
         repeat: true
