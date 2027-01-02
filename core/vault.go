@@ -29,6 +29,7 @@ func ExpandHome(path string) string {
 	return path
 }
 
+// fromEnv returns a folder from the environment, or else one in the home folder.
 func fromEnv(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
 		return value
