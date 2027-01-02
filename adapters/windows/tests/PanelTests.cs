@@ -212,14 +212,12 @@ public class PanelTests
         }
         const string name = "ayydany.Shard.Tests";
         var helper = new FakeHelper("") { Alarms = """[{"inbox":"work","id":"x","title":"Task for 15:30","text":"Fish"}]""" };
-        Ui.Run(() =>
-        {
-            var backend = new Backend(helper);
-            _ = new Alarms(backend, name).Look();
-            Assert.Equal("", backend.Error);
-        });
+        var backend = new Backend(helper);
+        Ui.Run(() => _ = new Alarms(backend, name).Look());
         var history = Windows.UI.Notifications.ToastNotificationManager.History;
-        Assert.True(SpinWait.SpinUntil(() => history.GetHistory(name).Count == 1, 5000));
+        Assert.True(SpinWait.SpinUntil(() => history.GetHistory(name).Count == 1 || backend.Error != "", 5000));
+        Ui.Settle();
+        Assert.Equal("", backend.Error);
         history.Clear(name);
     }
 

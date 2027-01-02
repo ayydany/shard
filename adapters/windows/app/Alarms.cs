@@ -55,12 +55,6 @@ public class Alarms
 
     private void Show(Alarm alarm)
     {
-        var notifier = ToastNotificationManager.CreateToastNotifier(name);
-        if (notifier.Setting != NotificationSetting.Enabled)
-        {
-            backend.Fail($"Windows blocks Shard's notifications, so this alarm had no sound: {alarm.Text}");
-            return;
-        }
         var toast = new ToastNotification(Describe(alarm));
         toast.Activated += (_, e) => dispatcher.BeginInvoke(async () =>
         {
@@ -76,8 +70,15 @@ public class Alarms
             }
         });
         toast.Dismissed += (_, _) => dispatcher.BeginInvoke(() => shown.Remove(toast));
+        // Windows only knows the setting of an app that has shown something, so this
+        // does not ask first. A blocked notification ends up here.
+        toast.Failed += (_, e) => dispatcher.BeginInvoke(() =>
+        {
+            shown.Remove(toast);
+            backend.Fail($"Windows did not show the alarm for “{alarm.Text}”. Check that Shard's notifications are on. ({e.ErrorCode.Message})");
+        });
         shown.Add(toast);
-        notifier.Show(toast);
+        ToastNotificationManager.CreateToastNotifier(name).Show(toast);
     }
 
     public static XmlDocument Describe(Alarm alarm)
