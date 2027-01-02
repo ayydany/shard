@@ -199,6 +199,13 @@ jobs:
           done
           "$HOME/.local/bin/shard" list | grep '"tabs"' >/dev/null
           test -f "$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml"
+      - name: Ask the real GitHub
+        shell: bash
+        run: |
+          said=$(HOME=/tmp/home /tmp/home/.local/bin/shard update --check yes 2>&1) || true
+          echo "$said"
+          # Many share this machine's address, so GitHub may have had enough of it.
+          grep -E 'is out|latest version|answered with (403|429)' <<<"$said" >/dev/null
       - name: Update it
         shell: bash
         env:

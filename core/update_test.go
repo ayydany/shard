@@ -70,6 +70,11 @@ func TestVersions(t *testing.T) {
 	}
 }
 
+func TestReleaseURL(t *testing.T) {
+	t.Setenv("SHARD_RELEASE_URL", "")
+	equal(t, releaseURL(), "https://api.github.com/repos/ayydany/shard/releases/latest")
+}
+
 func TestUpdateIsSeenOnce(t *testing.T) {
 	f := setUp(t)
 	now := time.Unix(1_800_000_000, 0)

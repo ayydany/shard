@@ -110,13 +110,20 @@ type Release struct {
 // Newer returns whether this release is newer than the running version.
 func (r Release) Newer() bool { return newer(r.Version, Version) }
 
+func releaseURL() string {
+	// The tests have a server of their own.
+	if url := os.Getenv("SHARD_RELEASE_URL"); url != "" {
+		return url
+	}
+	return latestRelease
+}
+
 // LatestRelease asks GitHub, and remembers the version for AvailableUpdate.
 func LatestRelease() (release Release, err error) {
 	if Version == "" {
 		return release, Problem("This Shard was built from a checkout, so update it there: git pull && ./install.sh")
 	}
-	// The tests have a server of their own.
-	data, err := fetch(fromEnv("SHARD_RELEASE_URL", latestRelease), 1<<20, 20*time.Second)
+	data, err := fetch(releaseURL(), 1<<20, 20*time.Second)
 	if err != nil {
 		return release, err
 	}
