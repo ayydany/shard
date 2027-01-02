@@ -4,7 +4,7 @@ name: Release
 # release whose notes list the pull requests merged since the last release.
 #
 # It comes with a helper for each system, which install.sh gets on a machine
-# without Go. This installs nothing: each machine updates with a pull and
+# without Go, and a zip for Windows. This installs nothing: each machine updates with a pull and
 # ./install.sh.
 
 on:
@@ -56,13 +56,20 @@ jobs:
               go build -trimpath -ldflags="-s -w" -o "dist/shard-${system/\//-}" ./cmd/shard
           done
 
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the zip for Windows
+        run: adapters/windows/package.sh
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           NEXT: ${{ steps.version.outputs.next }}
           LAST: ${{ steps.version.outputs.last }}
         run: >-
-          gh release create "$NEXT" dist/*
+          gh release create "$NEXT" dist/shard-*
           --target "$GITHUB_SHA"
           --title "$NEXT"
           --generate-notes
