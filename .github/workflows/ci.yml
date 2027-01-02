@@ -88,7 +88,9 @@ jobs:
           SHARD_VAULT: ${{ runner.temp }}/Vault
           XDG_STATE_HOME: ${{ runner.temp }}/state
         run: |
-          mkdir -p "$SHARD_VAULT/00 Inbox"
+          mkdir -p "$SHARD_VAULT/00 Inbox" "$SHARD_VAULT/.obsidian"
+          echo '{"format": "YYYY-MM-DD", "folder": "Days", "template": "Day.md"}' >"$SHARD_VAULT/.obsidian/daily-notes.json"
+          printf '# Day\n\n## What Happened Today\n\n' >"$SHARD_VAULT/Day.md"
           printf '# Inbox\n' | tee "$SHARD_VAULT/00 Inbox/Personal Inbox.md" >"$SHARD_VAULT/00 Inbox/Work Inbox.md"
           shard=dist/windows/shard.exe
           "$shard" profile both
@@ -101,12 +103,14 @@ jobs:
           "$shard" list >"$RUNNER_TEMP/list.json"
 
       - name: Click through the panel
+        if: always()
         env:
           SHARD_LIST: ${{ runner.temp }}/list.json
           SHARD_PICTURES: ${{ github.workspace }}/dist/pictures
         run: dotnet test adapters/windows/tests
 
       - name: Install it, twice, and see that it keeps running
+        if: always()
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
