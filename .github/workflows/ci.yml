@@ -81,7 +81,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build the zip
-        run: VERSION=v0.0.1 adapters/windows/package.sh
+        run: SHARD_VERSION=v0.0.1 adapters/windows/package.sh
 
       - name: Make a small vault for the pictures
         env:
@@ -164,7 +164,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       # Old enough that the update below is newer.
-      - run: VERSION=v0.0.1 scripts/package.sh
+      - run: SHARD_VERSION=v0.0.1 scripts/package.sh
       - uses: actions/upload-artifact@v6
         with:
           name: shard-linux-macos
@@ -209,7 +209,9 @@ jobs:
           sleep 2
           shard=$HOME/.local/bin/shard
           widget=$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml
-          # The views look by themselves, and see it the next time.
+          # The views look by themselves, and see it the next time. Installing has
+          # already asked GitHub, so this forgets that answer.
+          rm "$HOME/.local/state/shard/update.json"
           "$shard" list >/dev/null
           sleep 3
           "$shard" list | grep '"update":"v0.0.2"' >/dev/null

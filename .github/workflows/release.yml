@@ -48,7 +48,7 @@ jobs:
 
       - name: Build the downloads for Linux and macOS
         env:
-          VERSION: ${{ steps.version.outputs.next }}
+          SHARD_VERSION: ${{ steps.version.outputs.next }}
         run: scripts/package.sh
 
       - uses: actions/setup-dotnet@v5
@@ -57,7 +57,7 @@ jobs:
 
       - name: Build the zip for Windows
         env:
-          VERSION: ${{ steps.version.outputs.next }}
+          SHARD_VERSION: ${{ steps.version.outputs.next }}
         run: adapters/windows/package.sh
 
       - name: Publish the release
