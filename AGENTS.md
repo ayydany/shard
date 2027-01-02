@@ -5,35 +5,39 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 
 ## Layout
 
-- `bin/shard` and `shard/`: the helper. All logic is here and the views only call
-  it. Standard library only, and it must run on Python 3.9, which is what macOS
-  ships.
-- `shard/core/`: what is the same on every system. `sessions.py` has the handoff
-  notes and the live state that the Claude Code hooks write.
-- `shard/adapters/`: one folder per desktop, with its views and its `install.sh`.
-  `base.py` says what an adapter provides and `current()` picks one.
+- `cmd/shard/`: the command. It joins the core to the current adapter. All logic
+  is in Go, with the standard library only, and the views only call this.
+- `core/`: what is the same on every system. `sessions.go` has the handoff notes
+  and the live state that the Claude Code hooks write.
+- `adapters/`: one folder per desktop, with its views and its `install.sh`.
+  `adapters.go` says what an adapter provides and `For` picks one.
   - `kde/plasmoid/`: the widget. `main.qml` is the panel widget, `App.qml` the
     window, and both get their data from `Backend.qml`. The other files, except
     `ConfigPanel.qml`, get everything through `shard`, so tests can load them
     without Plasma.
-  - `macos/swiftbar.py`: the menu text.
-- `shard/cli.py`: the commands. It joins the core to the current adapter.
+  - `macos/swiftbar.go`: the menu text.
+- `bin/shard` is the built helper that `~/.local/bin/shard` links to. It is not in
+  Git, so build it again after a change.
 
 ## Rules
 
 - `core` never imports from `adapters` or checks the platform. What differs per
-  system goes in `base.Adapter`, and `cli.py` passes it in.
+  system goes in `adapters.Adapter`, and `cmd/shard` passes it in.
 - The vault's own guidelines apply to anything written there. Only the two inbox
-  notes and daily notes are written, always through `vault.edit`, and never
+  notes and daily notes are written, always through `editNote`, and never
   `date_modified`. Dismissing a reminder goes through the vault's AttentionModel.
 - Address tasks by ID, never by line number. Sync and agents edit the notes too.
-- Reminder rules belong in the vault. `obsidian.py` only asks for the result, so
+- Reminder rules belong in the vault. `obsidian.go` only asks for the result, so
   do not repeat them here. It is the only module that talks to the running app.
-- `overview.py` decides the profile, the tabs and what the panel shows. The QML
+- `overview.go` decides the profile, the tabs and what the panel shows. The QML
   draws tabs and rows by `kind` and `type`, and must not know about profiles.
 - Views change the vault only through `Actions.qml`.
-- Every inbox change goes through `Inbox._change`, which keeps what `undo` needs.
+- Every inbox change goes through `Inbox.change`, which keeps what `undo` needs.
   Undo must refuse rather than overwrite a newer edit.
+- Lists in the JSON must be `[]` when empty, never `null`. The widget loops over
+  them without checking.
+- Task IDs must stay the same between versions, and JSON output must be identical
+  when nothing changed.
 - In QML, never start a property name with `on`: it is read as a signal handler.
 - `shard hook` must print nothing and exit 0. Claude reads the output of
   some hooks as context.
@@ -50,8 +54,8 @@ Never test writes against the real vault: set `SHARD_VAULT` to a copy with a
 `00 Inbox` folder, and `XDG_STATE_HOME` to an empty folder.
 
 ```bash
-python3 tests/test_shard.py
-uv run --no-project --python 3.9 python tests/test_shard.py
+go vet ./... && go test ./...
+scripts/smoke-test.sh
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests
 plasmawindowed com.ayydany.shard   # after ./install.sh, to look at it
 ```

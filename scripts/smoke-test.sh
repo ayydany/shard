@@ -5,6 +5,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+go build -o bin/shard ./cmd/shard
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -25,7 +26,7 @@ expect() {
 
 undo="$(bin/shard add --profile work 'Ship it #claude')"
 expect "- [ ] Ship it #claude" "$(cat "$inbox/Work Inbox.md")"
-expect '"plain": "Ship it"' "$(bin/shard profile work && bin/shard list)"
+expect '"plain":"Ship it"' "$(bin/shard profile work && bin/shard list)"
 
 menu="$(bin/shard swiftbar)"
 expect "Search page |" "$menu"

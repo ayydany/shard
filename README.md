@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="shard/adapters/kde/plasmoid/contents/icons/shard.svg" alt="" width="88" height="88">
+  <img src="adapters/kde/plasmoid/contents/icons/shard.svg" alt="" width="88" height="88">
 </p>
 
 <h1 align="center">Shard</h1>
@@ -27,13 +27,15 @@ Each machine follows its Launchpad profile in Obsidian, personal or work. The bu
 
 | System          | Needs                                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------------- |
-| Linux, Plasma 6 | Python 3                                                                                           |
-| macOS           | [SwiftBar](https://github.com/swiftbar/SwiftBar) with a plugin folder, Apple's Command Line Tools  |
+| Linux, Plasma 6 | [Go](https://go.dev/dl/), or a released helper                                                      |
+| macOS           | The same, and [SwiftBar](https://github.com/swiftbar/SwiftBar) with a plugin folder                 |
 
 ```sh
 git clone git@github.com:ayydany/shard.git
 cd shard && ./install.sh
 ```
+
+The script builds the helper when Go is installed, and otherwise downloads it from the latest release.
 
 On Linux, add **Shard** to a panel or open it from the application menu. On macOS, the script also adds hooks to `~/.claude/settings.json` for live status, and keeps a backup.
 
@@ -57,6 +59,6 @@ shard --help
 
 ## Development
 
-`shard/core/` holds the logic and is the same on every system. `shard/adapters/` has a folder for each desktop, `kde` and `macos`, with its views and installer. The Python code uses only the standard library and runs on 3.9 or newer. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
+The helper is written in Go, with only the standard library. `core/` holds the logic and is the same on every system. `adapters/` has a folder for each desktop, `kde` and `macos`, with its views and installer. `cmd/shard/` is the command that joins them. See [`AGENTS.md`](AGENTS.md) for the rules and how to run the tests.
 
-**CI** runs the tests on every push, on Linux, macOS and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z` and lists the merged pull requests.
+**CI** runs the tests on every push, on Linux, macOS and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z`, lists the merged pull requests and attaches a helper for each system.
