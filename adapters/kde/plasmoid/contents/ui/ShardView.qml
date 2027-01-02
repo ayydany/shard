@@ -216,6 +216,13 @@ PlasmaExtras.Representation {
                 tab: view.ofKind("journal")
                 visible: view.kind === "journal"
             }
+            UpdateBar {
+                Layout.fillWidth: true
+                actions: view.shard.actions
+                version: view.shard.content?.update ?? ""
+                // Only on the first page, so it is not in the way everywhere.
+                visible: version !== "" && view.current === view.tabs[0]
+            }
             UndoBar {
                 Layout.fillWidth: true
                 actions: view.shard.actions

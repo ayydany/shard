@@ -182,6 +182,21 @@ public class PanelTests
     });
 
     [Fact]
+    public void OffersAnUpdateOnTheFirstPage() => On(
+        Content(Tab("today", []), Tab("work", [])).Replace("{\"profile\"", "{\"update\":\"v9.0.0\",\"profile\""), (view, helper) =>
+    {
+        view.OpenTab("work");
+        Ui.Settle();
+        Assert.Empty(Ui.All<Button>(view, "update"));
+        view.OpenTab("today");
+        Ui.Settle();
+        Assert.Equal("Shard v9.0.0 is out", Ui.All<TextBlock>(view, "updateText").Single().Text);
+        Ui.Click(view, "update");
+        Assert.Equal(["update"], helper.Calls);
+        Assert.False(Ui.All<Button>(view, "update").Single().IsEnabled);
+    });
+
+    [Fact]
     public void ChoosesAProfile() => On(Content(Tab("today", [])), (view, helper) =>
     {
         Ui.Choose(Ui.All<Button>(view, "profile").Single().ContextMenu!, "Work");

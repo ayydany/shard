@@ -10,6 +10,7 @@ QtObject {
     // What the last change was, while it can still be taken back.
     property string undoText: ""
     property string undoToken: ""
+    property bool updating: false
 
     // Any new change makes the previous undo useless, so it goes first.
     function change(args, text, done) {
@@ -69,5 +70,11 @@ QtObject {
 
     function chooseProfile(name) {
         send(["profile", name]);
+    }
+
+    // Plasma restarts at the end, and takes the widget with it.
+    function update() {
+        updating = true;
+        send(["update"]);
     }
 }

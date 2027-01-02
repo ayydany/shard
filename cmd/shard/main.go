@@ -156,6 +156,8 @@ func commands(stdin io.Reader, stdout io.Writer) []command {
 		{"sessions", "print active work sessions as JSON", nil, nil, func(call) error { return printSessions(stdout) }},
 		{"resume", "resume a work session in Claude", []string{"key"}, nil, func(call call) error { return resume(call.args[0]) }},
 		{"swiftbar", "print the macOS menu", nil, nil, func(call) error { return swiftbar(stdout) }},
+		{"update", "install the latest release", nil, []option{{"check", "no", "yes only says whether there is one", []string{"no", "yes"}}},
+			func(call call) error { return update(stdout, call.options["check"] == "yes") }},
 		{"hook", "record a Claude Code hook event from stdin", nil, nil, func(call) error {
 			hook(stdin)
 			return nil
@@ -198,6 +200,7 @@ func list(out io.Writer, maxAge string) error {
 	if err != nil {
 		return err
 	}
+	lookForUpdate()
 	now := time.Now()
 	facts, err := core.OpenObsidian(vault).Load(age, now)
 	if err != nil {
@@ -281,8 +284,56 @@ func swiftbar(out io.Writer) error {
 			folders[session.Key] = core.SessionFolder(session.Session)
 		}
 	}
-	_, err = fmt.Fprintln(out, macos.Menu(sessions, live, folders, inbox, launcher, time.Now()))
+	menu := macos.Menu(sessions, live, folders, inbox, launcher, time.Now())
+	lookForUpdate()
+	if version := core.AvailableUpdate(); version != "" {
+		menu += macos.UpdateItem(version, launcher)
+	}
+	_, err = fmt.Fprintln(out, menu)
 	return err
+}
+
+// lookForUpdate asks GitHub now and then, in a process of its own, so that the
+// views never wait for it. They see the answer the next time.
+func lookForUpdate() {
+	if !core.TakeUpdateCheck(time.Now()) {
+		return
+	}
+	if self, err := os.Executable(); err == nil {
+		_ = adapters.Detach([]string{self, "update", "--check", "yes"})
+	}
+}
+
+func update(out io.Writer, onlyCheck bool) error {
+	release, err := core.LatestRelease()
+	if err != nil {
+		return err
+	}
+	if !release.Newer() {
+		_, err = fmt.Fprintf(out, "Shard %s is the latest version.\n", core.Version)
+		return err
+	}
+	if onlyCheck {
+		_, err = fmt.Fprintf(out, "Shard %s is out. This is %s.\n", release.Version, core.Version)
+		return err
+	}
+	adapter, err := adapters.For(runtime.GOOS)
+	if err != nil {
+		return err
+	}
+	folder, err := core.UpdateFolder()
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Updating Shard from %s to %s…\n", core.Version, release.Version)
+	if err := release.Download(adapter.Download(), folder); err != nil {
+		return err
+	}
+	if err := adapter.Install(folder); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, "Done.")
+	return nil
 }
 
 func resume(key string) error {

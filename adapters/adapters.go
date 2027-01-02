@@ -25,6 +25,11 @@ type Adapter interface {
 	// SessionsChanged hears that a Claude session has a new state, and maybe
 	// something to notify about.
 	SessionsChanged(title, notice string) error
+	// Download is the name of this desktop's file in a release.
+	Download() string
+	// Install installs a release from the folder it was unpacked in, and restarts
+	// what shows Shard. It may still be busy when this returns.
+	Install(folder string) error
 }
 
 // For returns the adapter for a system, by its GOOS name.

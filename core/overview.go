@@ -147,6 +147,7 @@ func Overview(vault string, now time.Time, facts Facts) (any, error) {
 			"title": "Sessions", "subtitle": amount(len(rows), "active session")})
 	}
 	return view{
+		"update":  AvailableUpdate(),
 		"profile": view{"choice": choice, "launchpad": facts.Profile},
 		"tabs":    tabs,
 		"bar":     o.bar(),

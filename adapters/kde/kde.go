@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ayydany/shard/adapters/terminal"
@@ -41,3 +42,19 @@ func (Adapter) Ring(title, text string) (core.Answer, error) {
 
 // SessionsChanged does nothing, because the widget looks for itself.
 func (Adapter) SessionsChanged(string, string) error { return nil }
+
+// Download is the name of this desktop's file in a release.
+func (Adapter) Download() string { return "shard-linux-" + runtime.GOARCH + ".tar.gz" }
+
+// Install also restarts Plasma, which keeps the old widget in memory.
+func (Adapter) Install(folder string) error {
+	if err := terminal.Install(folder); err != nil {
+		return err
+	}
+	const service = "plasma-plasmashell.service"
+	if exec.Command("systemctl", "--user", "--quiet", "is-active", service).Run() != nil {
+		return nil
+	}
+	// The widget may have started this, so it can't wait for its own end.
+	return exec.Command("systemctl", "--user", "--no-block", "restart", service).Run()
+}

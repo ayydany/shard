@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"unicode/utf16"
@@ -52,3 +53,20 @@ func (Adapter) Ring(string, string) (core.Answer, error) {
 
 // SessionsChanged does nothing, because the panel looks for itself.
 func (Adapter) SessionsChanged(string, string) error { return nil }
+
+// Download is the name of this desktop's file in a release.
+func (Adapter) Download() string { return "shard-windows-amd64.zip" }
+
+// Install only starts the installer, which has to wait until this program ends
+// before it can replace it. What it says is in install.log.
+func (Adapter) Install(folder string) error {
+	log, err := os.Create(filepath.Join(folder, "install.log"))
+	if err != nil {
+		return err
+	}
+	defer log.Close()
+	run := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(folder, "install.ps1"))
+	run.Stdout, run.Stderr = log, log
+	run.SysProcAttr = hidden()
+	return run.Start()
+}

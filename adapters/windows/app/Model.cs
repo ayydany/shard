@@ -5,7 +5,7 @@ namespace Shard;
 // What `shard list` prints. The helper decides what there is to show, and core/overview.go
 // says what each kind of tab and type of row has.
 
-public record Shown(Profile Profile, Tab[] Tabs, Bar Bar)
+public record Shown(Profile Profile, Tab[] Tabs, Bar Bar, string? Update)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 

@@ -14,6 +14,7 @@ public partial class Backend(IHelper helper)
     /// <summary>What the last change was, while it can still be taken back.</summary>
     public string UndoText { get; private set; } = "";
     public string UndoToken { get; private set; } = "";
+    public bool Updating { get; private set; }
 
     public event Action? Changed;
 
@@ -96,6 +97,18 @@ public partial class Backend(IHelper helper)
     public Task<bool> WriteJournal(string date, string text) => Change("", "journal", "--date", date, "--", text);
 
     public Task ChooseProfile(string name) => Change("", "profile", name);
+
+    /// <summary>When it works, the installer soon ends this program and starts the new one.</summary>
+    public async Task Update()
+    {
+        Updating = true;
+        Changed?.Invoke();
+        if ((await Send("update")).Code != 0)
+        {
+            Updating = false;
+            Changed?.Invoke();
+        }
+    }
 
     public async Task<Alarm[]> TakeAlarms()
     {
