@@ -81,7 +81,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build the zip
-        run: adapters/windows/package.sh
+        run: SHARD_VERSION=v0.0.1 adapters/windows/package.sh
 
       - name: Make a small vault for the pictures
         env:
@@ -123,6 +123,29 @@ jobs:
           }
           & "$env:LOCALAPPDATA/Programs/Shard/shard.exe" --help
 
+      - name: Update it while it runs
+        if: always()
+        shell: powershell
+        env:
+          SHARD_RELEASE_URL: http://127.0.0.1:8765/latest
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Process python 'scripts/serve-release.py v0.0.2 dist/shard-windows-amd64.zip 8765' -WindowStyle Hidden
+          Start-Sleep 3
+          $old = (Get-Process ShardApp).Id
+          $folder = "$env:LOCALAPPDATA/Programs/Shard"
+          Remove-Item "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Shard.lnk"
+          & "$folder/shard.exe" update
+          if ($LASTEXITCODE) { throw 'The update failed.' }
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep 1
+            $new = @(Get-Process ShardApp -ErrorAction SilentlyContinue)
+            if ($new.Count -eq 1 -and $new[0].Id -ne $old) { break }
+          }
+          Get-Content "$env:USERPROFILE/.local/state/shard/update/install.log"
+          if ($i -eq 40) { throw 'The new version did not start.' }
+          if (-not (Test-Path "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Shard.lnk")) { throw 'The installer did not finish.' }
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -140,7 +163,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: scripts/package.sh
+      # Old enough that the update below is newer.
+      - run: SHARD_VERSION=v0.0.1 scripts/package.sh
       - uses: actions/upload-artifact@v6
         with:
           name: shard-linux-macos
@@ -155,7 +179,10 @@ jobs:
     env:
       SHARD_VAULT: /tmp/Vault
     steps:
-      - run: pacman -Syu --noconfirm --needed kpackage libplasma
+      - run: pacman -Syu --noconfirm --needed git kpackage libplasma python
+      - uses: actions/checkout@v7
+        with:
+          path: source
       - uses: actions/download-artifact@v7
         with:
           name: shard-linux-macos
@@ -172,6 +199,25 @@ jobs:
           done
           "$HOME/.local/bin/shard" list | grep '"tabs"' >/dev/null
           test -f "$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml"
+      - name: Update it
+        shell: bash
+        env:
+          SHARD_RELEASE_URL: http://127.0.0.1:8765/latest
+        run: |
+          export HOME=/tmp/home
+          python source/scripts/serve-release.py v0.0.2 shard-linux-amd64.tar.gz 8765 &
+          sleep 2
+          shard=$HOME/.local/bin/shard
+          widget=$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml
+          # The views look by themselves, and see it the next time. Installing has
+          # already asked GitHub, so this forgets that answer.
+          rm "$HOME/.local/state/shard/update.json"
+          "$shard" list >/dev/null
+          sleep 3
+          "$shard" list | grep '"update":"v0.0.2"' >/dev/null
+          rm "$widget"
+          "$shard" update
+          test -f "$widget"
 
   install-macos:
     needs: package
@@ -180,6 +226,9 @@ jobs:
     env:
       SHARD_VAULT: /tmp/Vault
     steps:
+      - uses: actions/checkout@v7
+        with:
+          path: source
       - uses: actions/download-artifact@v7
         with:
           name: shard-linux-macos
@@ -199,6 +248,17 @@ jobs:
           done
           ~/plugins/shard.1m.sh
           grep 'shard hook' ~/.claude/settings.json >/dev/null
+      - name: Update it
+        env:
+          SHARD_RELEASE_URL: http://127.0.0.1:8765/latest
+        run: |
+          python3 source/scripts/serve-release.py v0.0.2 shard-macos-arm64.tar.gz 8765 &
+          sleep 2
+          ~/.local/bin/shard update --check yes
+          ~/plugins/shard.1m.sh | grep 'Update to v0.0.2 |.*param1=update'
+          rm ~/plugins/shard.1m.sh
+          ~/.local/bin/shard update
+          test -x ~/plugins/shard.1m.sh
 
   scripts:
     runs-on: ubuntu-latest

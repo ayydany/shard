@@ -45,6 +45,9 @@ menu for Claude work sessions on the work Mac. See `README.md` for use.
   widget and the window both asking, so only `TakeAlarms` hands them out.
 - A change to a row or tab in `overview.go` needs both `RowList.qml` and
   `PanelView.xaml.cs`.
+- Only `core/update.go` goes online, and only to GitHub's releases. An update needs
+  a click or `shard update`, and its checksum must match. `core.Version` is set by
+  the package scripts, and empty in a checkout, which never looks.
 - Lists in the JSON must be `[]` when empty, never `null`. The widget loops over
   them without checking.
 - Task IDs must stay the same between versions, and JSON output must be identical
@@ -69,6 +72,7 @@ go vet ./... && go test ./...
 scripts/smoke-test.sh
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests
 plasmawindowed com.ayydany.shard   # after ./install.sh, to look at it
+python3 scripts/serve-release.py v9.9.9 dist/shard-linux-amd64.tar.gz   # to try an update, see its text
 dotnet build adapters/windows/tests   # compiles on Linux, runs only on Windows
 ```
 

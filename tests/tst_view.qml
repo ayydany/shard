@@ -388,6 +388,20 @@ Item {
             find("editor").clear();
         }
 
+        function test_update_on_the_first_page() {
+            const tab = name => ({ name, kind: "list", label: name, count: 0, empty: "", rows: [] });
+            shard.content = { update: "v9.0.0", profile: shard.content.profile, tabs: [tab("today"), tab("personal")] };
+            wait(50);
+            compare(find("update"), null);
+            shard.tab = "today";
+            wait(50);
+            compare(find("updateText").text, "Shard v9.0.0 is out");
+            mouseClick(find("update"));
+            compare(shard.calls, ["update"]);
+            compare(find("update").enabled, false);
+            shard.actions.updating = false;
+        }
+
         function test_profile_menu() {
             mouseClick(find("profile"));
             wait(200);

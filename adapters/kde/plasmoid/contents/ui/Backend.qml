@@ -23,6 +23,9 @@ Item {
     function run(args, done) {
         shell.exec(args, (code, out, err) => {
             root.error = code === 0 ? "" : (err.trim() || "The shard helper did not run.");
+            if (args[0] === "update") {
+                actions.updating = false;
+            }
             if (code === 0 && done) {
                 done(out);
             }

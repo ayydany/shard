@@ -109,6 +109,7 @@ public partial class PanelView : UserControl
         {
             DrawRows();
         }
+        DrawUpdate();
         DrawUndo();
     }
 
@@ -615,7 +616,27 @@ public partial class PanelView : UserControl
         }
     }
 
-    // --- Undo ---
+    // --- Update and undo ---
+
+    private void DrawUpdate()
+    {
+        UpdatePlace.Children.Clear();
+        // Only on the first page, so it is not in the way everywhere.
+        var version = Current == backend.Content?.Tabs.FirstOrDefault() ? backend.Content?.Update ?? "" : "";
+        Show(UpdatePlace, version != "");
+        if (version == "")
+        {
+            return;
+        }
+        var update = new Button { Content = "Update", IsEnabled = !backend.Updating, ToolTip = "Shard restarts at the end" };
+        update.Click += (_, _) => _ = backend.Update();
+        DockPanel.SetDock(update, Dock.Right);
+        UpdatePlace.Children.Add(Id(update, "update"));
+        UpdatePlace.Children.Add(Id(new TextBlock
+        {
+            Text = backend.Updating ? $"Updating to {version}…" : $"Shard {version} is out", VerticalAlignment = VerticalAlignment.Center,
+        }, "updateText"));
+    }
 
     private void DrawUndo()
     {

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds a download for each Linux and macOS computer in dist/. Each one has the
 # helper, its desktop's files and install.sh, and needs no checkout.
+# SHARD_VERSION is the release it is, such as v1.2.3. Without it, Shard never updates.
 # Windows has its own script: adapters/windows/package.sh.
 set -euo pipefail
 
@@ -14,7 +15,7 @@ package() {
   local folder=$work/$name/shard
   shift 4
   mkdir -p "$folder/adapters/$adapter"
-  CGO_ENABLED=0 GOOS=$system GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$folder/helper" ./cmd/shard
+  CGO_ENABLED=0 GOOS=$system GOARCH=$arch go build -trimpath -ldflags="-s -w -X github.com/ayydany/shard/core.Version=${SHARD_VERSION:-}" -o "$folder/helper" ./cmd/shard
   cp install.sh "$folder/"
   for file in install.sh "$@"; do
     cp -R "adapters/$adapter/$file" "$folder/adapters/$adapter/"

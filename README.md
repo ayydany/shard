@@ -26,7 +26,7 @@ Each machine follows its Launchpad profile in Obsidian, personal or work. The bu
 
 ## Install
 
-Each [release](https://github.com/ayydany/shard/releases/latest) has one download per system, with everything in it. To update, install the newer one the same way.
+Each [release](https://github.com/ayydany/shard/releases/latest) has one download per system, with everything in it. Shard looks for a newer one a few times a day and then offers an **Update** button, which installs it. You can also run `shard update`. Nothing installs without you.
 
 ### Linux
 
@@ -37,7 +37,7 @@ curl -L https://github.com/ayydany/shard/releases/latest/download/shard-linux-am
 shard/install.sh
 ```
 
-Add **Shard** to a panel or open it from the application menu. After an update, restart Plasma with `systemctl --user restart plasma-plasmashell.service`.
+Add **Shard** to a panel or open it from the application menu.
 
 ### macOS
 
@@ -68,11 +68,14 @@ Shard then lives in the tray and starts when you sign in. Windows may put the ic
 shard add --date tomorrow "Water the plants"
 shard journal "Finished the book"
 shard profile work
+shard update
 shard --help
 ```
 
 ## Good to know
 
+- An update on Linux restarts Plasma, so the panel is gone for a few seconds. Your windows stay open.
+- To look for updates, Shard asks GitHub for the latest release. That request has nothing about you or your vault in it.
 - Tasks and the journal work with Obsidian closed. Reminders need it open to update.
 - Alarms need the widget, the window or the Windows tray app to be running. One that passes while the computer is asleep or off rings later that day.
 - Undo covers the latest change to an inbox, and refuses if the tasks have changed since.
@@ -85,4 +88,4 @@ The helper is written in Go, with only the standard library. `core/` holds the l
 
 **CI** runs the tests on every push, on Linux, macOS and Windows, and with Plasma's own libraries. To publish a version, run **Release** from the Actions tab on `main` and pick patch, minor or major. It repeats the checks, tags `vX.Y.Z`, lists the merged pull requests and attaches the downloads. `scripts/package.sh` builds the ones for Linux and macOS, and `adapters/windows/package.sh` the one for Windows, which also needs the .NET 10 SDK.
 
-To run Shard from a checkout on Linux or macOS, install Go and run `./install.sh`. `~/.local/bin/shard` then links to the checkout, so keep it where it is.
+To run Shard from a checkout on Linux or macOS, install Go and run `./install.sh`. `~/.local/bin/shard` then links to the checkout, so keep it where it is. It does not look for updates.

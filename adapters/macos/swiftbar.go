@@ -217,3 +217,9 @@ func Menu(sessions []core.WorkSession, live map[string]core.Live, folders map[st
 	add("Open Work Inbox", 0, "sfimage=tray", "href="+inbox.URL)
 	return strings.Join(out, "\n")
 }
+
+// UpdateItem is the end of the menu when there is a new version. It runs in a
+// terminal, because the download takes a moment and could fail.
+func UpdateItem(version, command string) string {
+	return "\n---\n" + item("Update to "+version, 0, "sfimage=arrow.down.circle", "bash="+command, "param1=update", "terminal=true", "refresh=true")
+}

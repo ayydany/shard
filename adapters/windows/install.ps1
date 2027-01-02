@@ -27,7 +27,19 @@ Get-Process ShardApp -ErrorAction SilentlyContinue | Where-Object Path -eq $app 
 
 New-Item -ItemType Directory $folder -Force | Out-Null
 foreach ($program in $programs) {
-    Copy-Item (Join-Path $from $program) $folder -Force
+    # The helper might be busy for a moment, such as when it started this update.
+    for ($try = 1; ; $try++) {
+        try {
+            Copy-Item (Join-Path $from $program) $folder -Force
+            break
+        } catch {
+            if ($try -eq 40) {
+                if (Test-Path $app) { Start-Process $app }
+                throw
+            }
+            Start-Sleep -Milliseconds 250
+        }
+    }
     Unblock-File (Join-Path $folder $program)
 }
 if ($download) { Remove-Item $download -Recurse -Force }

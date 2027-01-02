@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -62,3 +63,9 @@ func (Adapter) SessionsChanged(title, notice string) error {
 	}
 	return errors.Join(problems...)
 }
+
+// Download is the name of this desktop's file in a release.
+func (Adapter) Download() string { return "shard-macos-" + runtime.GOARCH + ".tar.gz" }
+
+// Install also refreshes the menu.
+func (Adapter) Install(folder string) error { return terminal.Install(folder) }
