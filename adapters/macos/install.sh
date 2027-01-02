@@ -24,5 +24,5 @@ PLUGIN
 chmod +x "$plugins/shard.1m.sh"
 echo "SwiftBar menu: $plugins/shard.1m.sh"
 "$command" hooks install
-open -g "swiftbar://refreshallplugins"
+open -g "swiftbar://refreshallplugins" 2>/dev/null || echo "Open SwiftBar to see the menu."
 echo "Claude sessions that are already open show up after they are restarted."

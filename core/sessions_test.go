@@ -123,7 +123,7 @@ func TestSessionIDCannotLeaveTheStateFolder(t *testing.T) {
 
 func TestSessionFolder(t *testing.T) {
 	f := setUpSessions(t)
-	work := filepath.Join(f.root, "app")
+	work := filepath.ToSlash(filepath.Join(f.root, "app"))
 	f.ok(os.Mkdir(work, 0o755))
 	f.write(filepath.Join(f.root, "claude/projects/-app", claudeID+".jsonl"),
 		`{"type":"mode","long":"`+strings.Repeat("x", 200_000)+`"}`+"\n"+`{"cwd":"`+work+`"}`+"\n")

@@ -21,9 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -59,9 +62,147 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: /usr/lib/qt6/bin/qmltestrunner -input tests
 
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the zip
+        run: adapters/windows/package.sh
+
+      - name: Make a small vault for the pictures
+        env:
+          SHARD_VAULT: ${{ runner.temp }}/Vault
+          XDG_STATE_HOME: ${{ runner.temp }}/state
+        run: |
+          mkdir -p "$SHARD_VAULT/00 Inbox" "$SHARD_VAULT/.obsidian"
+          echo '{"format": "YYYY-MM-DD", "folder": "Days", "template": "Day.md"}' >"$SHARD_VAULT/.obsidian/daily-notes.json"
+          printf '# Day\n\n## What Happened Today\n\n' >"$SHARD_VAULT/Day.md"
+          printf '# Inbox\n' | tee "$SHARD_VAULT/00 Inbox/Personal Inbox.md" >"$SHARD_VAULT/00 Inbox/Work Inbox.md"
+          shard=dist/windows/shard.exe
+          "$shard" profile both
+          "$shard" add --profile personal 'Call the bank 15:30 #errands'
+          "$shard" add --profile personal 'Read the [docs](https://example.com) and try `shard --help`, which is long enough to wrap #reading #later'
+          "$shard" add --profile personal --date monday 'Water the plants #errands'
+          "$shard" add --profile work 'Prepare the demo'
+          sed -i 's/- \[ \] Water/- [x] Water/' "$SHARD_VAULT/00 Inbox/Personal Inbox.md"
+          "$shard" journal 'Finished the **book**'
+          "$shard" list >"$RUNNER_TEMP/list.json"
+
+      - name: Click through the panel
+        if: always()
+        env:
+          SHARD_LIST: ${{ runner.temp }}/list.json
+          SHARD_PICTURES: ${{ github.workspace }}/dist/pictures
+          SHARD_TOAST: 1
+        run: dotnet test adapters/windows/tests
+
+      - name: Install it, twice, and see that it keeps running
+        if: always()
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive dist/shard-windows-amd64.zip "$env:RUNNER_TEMP/zip"
+          1..2 | ForEach-Object {
+            & "$env:RUNNER_TEMP/zip/install.ps1"
+            Start-Sleep 8
+            if (@(Get-Process ShardApp).Count -ne 1) { throw 'Shard is not running.' }
+          }
+          & "$env:LOCALAPPDATA/Programs/Shard/shard.exe" --help
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shard-windows
+          path: |
+            dist/shard-windows-amd64.zip
+            dist/pictures
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: scripts/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: shard-linux-macos
+          path: dist/shard-*
+
+  # Installs the downloads as people would, with no checkout and no Go.
+  install-linux:
+    needs: package
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 10
+    env:
+      SHARD_VAULT: /tmp/Vault
+    steps:
+      - run: pacman -Syu --noconfirm --needed kpackage libplasma
+      - uses: actions/download-artifact@v7
+        with:
+          name: shard-linux-macos
+      - name: Install it, twice, and delete the download
+        shell: bash
+        run: |
+          export HOME=/tmp/home
+          mkdir -p "$HOME" "$SHARD_VAULT/00 Inbox"
+          touch "$SHARD_VAULT/00 Inbox/Personal Inbox.md" "$SHARD_VAULT/00 Inbox/Work Inbox.md"
+          for _ in 1 2; do
+            tar -xzf shard-linux-amd64.tar.gz
+            shard/install.sh
+            rm -r shard
+          done
+          "$HOME/.local/bin/shard" list | grep '"tabs"' >/dev/null
+          test -f "$HOME/.local/share/plasma/plasmoids/com.ayydany.shard/contents/ui/main.qml"
+
+  install-macos:
+    needs: package
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      SHARD_VAULT: /tmp/Vault
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: shard-linux-macos
+      - name: Set up SwiftBar
+        run: |
+          brew install --cask swiftbar
+          mkdir -p ~/plugins "$SHARD_VAULT/00 Inbox"
+          touch "$SHARD_VAULT/00 Inbox/Personal Inbox.md" "$SHARD_VAULT/00 Inbox/Work Inbox.md"
+          defaults write com.ameba.SwiftBar PluginDirectory ~/plugins
+      - name: Install it, twice, and delete the download
+        run: |
+          for _ in 1 2; do
+            tar -xzf shard-macos-arm64.tar.gz
+            xattr -w com.apple.quarantine '0081;00000000;Safari;' shard/helper
+            shard/install.sh
+            rm -r shard
+          done
+          ~/plugins/shard.1m.sh
+          grep 'shard hook' ~/.claude/settings.json >/dev/null
+
   scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck install.sh adapters/*/install.sh scripts/*.sh
+      - run: shellcheck install.sh adapters/*/*.sh scripts/*.sh

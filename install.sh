@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install or update Shard for this machine. Safe to run again.
+# Install or update Shard for this machine, from a release or a checkout. Safe to
+# run again.
 #   Linux: the helper, the Plasma widget and the app window
 #   macOS: the helper, the SwiftBar menu and the Claude Code hooks
 set -euo pipefail
@@ -12,24 +13,23 @@ if [[ -e $command && ! -L $command ]]; then
     exit 1
 fi
 
-# Build the helper, or without Go get the one from the latest release.
-mkdir -p "$repo/bin" "${command%/*}"
-if command -v go >/dev/null; then
+mkdir -p "${command%/*}"
+if [[ -f $repo/helper ]]; then
+    # From a release: nothing may point here, because people delete downloads.
+    helper=$HOME/.local/share/shard/shard
+    mkdir -p "${helper%/*}"
+    cp "$repo/helper" "$helper.new"
+    # macOS blocks unsigned programs that a browser has downloaded.
+    xattr -d com.apple.quarantine "$helper.new" 2>/dev/null || true
+    mv "$helper.new" "$helper"
+elif command -v go >/dev/null; then
+    helper=$repo/bin/shard
     (cd "$repo" && go build -trimpath -o bin/shard ./cmd/shard)
 else
-    system=$(uname -s | tr '[:upper:]' '[:lower:]')
-    case $(uname -m) in
-    arm64 | aarch64) system+=-arm64 ;;
-    *) system+=-amd64 ;;
-    esac
-    if ! curl -fsSL -o "$repo/bin/shard.new" "https://github.com/ayydany/shard/releases/latest/download/shard-$system"; then
-        echo "There is no released helper for $system. Install Go, then run this script again." >&2
-        exit 1
-    fi
-    chmod +x "$repo/bin/shard.new"
-    mv "$repo/bin/shard.new" "$repo/bin/shard"
+    echo "Building Shard needs Go. Without it, use a download from https://github.com/ayydany/shard/releases" >&2
+    exit 1
 fi
-ln -sfn "$repo/bin/shard" "$command"
+ln -sfn "$helper" "$command"
 "$command" list >/dev/null
 echo "Helper: $command"
 

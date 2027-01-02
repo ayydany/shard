@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"unicode/utf8"
 )
 
@@ -98,13 +97,7 @@ func withLock(name string, action func() error) error {
 		return err
 	}
 	defer file.Close()
-	for {
-		err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX)
-		if !errors.Is(err, syscall.EINTR) {
-			break
-		}
-	}
-	if err != nil {
+	if err := lockFile(file); err != nil {
 		return err
 	}
 	return action()
@@ -149,7 +142,8 @@ func writeText(path, text string) (err error) {
 	if err = temp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(temp.Name(), path)
+	err = replaceFile(temp.Name(), path)
+	return err
 }
 
 // editNote applies change to a note. Obsidian, Sync and agents write these files
