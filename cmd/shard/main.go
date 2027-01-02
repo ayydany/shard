@@ -114,8 +114,10 @@ func commands(stdin io.Reader, stdout io.Writer) []command {
 				}
 				return inbox.Move(call.args[0], date)
 			})},
-		{"clear", "remove ticked tasks", nil, []option{profile},
-			inbox(func(inbox core.Inbox, _ call, _ time.Time) (string, error) { return inbox.Clear() })},
+		{"clear", "remove ticked tasks", nil, []option{{"tag", "", "only the ones with this tag", nil}, profile},
+			inbox(func(inbox core.Inbox, call call, _ time.Time) (string, error) {
+				return inbox.Clear(call.options["tag"])
+			})},
 		{"profile", "choose what this machine shows: launchpad (follow it), personal, work or both", []string{"choice"}, nil,
 			func(call call) error { return core.ChooseProfile(call.args[0]) }},
 		{"journal", "add to the daily note", []string{"text"},

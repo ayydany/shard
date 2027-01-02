@@ -72,12 +72,13 @@ Item {
             shard.calls = [];
             shard.actions.forgetUndo();
             shard.expanded = false;
+            view.pickedTag = "";
             shard.tab = "personal";
             shard.content = { profile: { choice: "launchpad", launchpad: "personal" }, tabs: [
                 { name: "today", kind: "list", label: "Today", count: 1, empty: "", inboxes: [{ name: "personal", label: "Personal" }, { name: "work", label: "Work" }], rows: [
                     window.heading("Today"), window.task("t"), { type: "link", text: "Nothing yet", icon: "document-edit", action: "Write", tab: "journal" }
                 ] },
-                { name: "personal", kind: "list", label: "Personal", count: 0, url: "x", completed: 1, empty: "", inboxes: [{ name: "personal", label: "Personal" }], rows: [
+                { name: "personal", kind: "list", label: "Personal", count: 0, url: "x", empty: "", inboxes: [{ name: "personal", label: "Personal", completed: 1, doneTags: [] }], rows: [
                     window.heading("Today"), window.task("a"), window.task("b", { done: true }),
                     window.heading("Tomorrow"), window.task("c", { children: [window.item("c1")] })
                 ] },
@@ -268,6 +269,62 @@ Item {
             verify(!find("clear"));
         }
 
+        function test_clear_asks_which_inbox() {
+            setTab("today", [window.task("t")], [
+                { name: "personal", label: "Personal", completed: 1, doneTags: [] }, { name: "work", label: "Work", completed: 2, doneTags: [] }]);
+            mouseClick(find("clear"));
+            wait(200);
+            compare(shard.calls, []);
+            mouseClick(findIn(window.Window.contentItem, null, item => item.text === "Work" && item.highlighted !== undefined));
+            compare(shard.calls, ["clear --profile work"]);
+            wait(300);
+        }
+
+        function setTab(name, rows, inboxes) {
+            shard.tab = name;
+            shard.content = { profile: shard.content.profile, tabs: [{ name, kind: "list", label: "x", count: 0, empty: "", inboxes, rows }] };
+            wait(50);
+        }
+
+        function test_tags() {
+            const inbox = doneTags => [{ name: "personal", label: "Personal", completed: 2, doneTags }];
+            const rows = [
+                window.heading("Today"), window.task("a", { tags: ["Home", "x"] }), window.task("b", { done: true }),
+                window.heading("Tomorrow"), window.task("c"), { type: "link", text: "l", icon: "", action: "Go", tab: "x" },
+                window.heading("Later"), window.task("d", { children: [window.item("d1", { tags: ["home"] })] })
+            ];
+            setTab("personal", rows, inbox(["x"]));
+            verify(!find("showAll"));
+            compare(find("tag", 1).text, "#x");
+            mouseClick(find("tag"));
+            wait(50);
+            compare(find("pickedTag").text, "#home");
+            compare(find("list").count, 4, "two headings, each with its task");
+            verify(!find("clear"), "nothing with this tag is done");
+            mouseClick(find("showAll"));
+            wait(50);
+            compare(find("list").count, rows.length);
+            mouseClick(find("tag", 1));
+            wait(50);
+            mouseClick(find("clear"));
+            compare(shard.calls, ["clear --profile personal --tag x"]);
+            setTab("personal", [window.task("c")], inbox([]));
+            verify(!find("showAll"), "the last one is gone, so everything shows");
+            compare(find("list").count, 1);
+        }
+
+        function test_a_new_task_ends_the_filter() {
+            setTab("personal", [window.task("a", { tags: ["x"] }), window.task("b")], [{ name: "personal", label: "Personal", completed: 0, doneTags: [] }]);
+            mouseClick(find("tag"));
+            wait(50);
+            compare(find("list").count, 1);
+            find("field").text = "New";
+            find("field").forceActiveFocus();
+            keyClick(Qt.Key_Return);
+            wait(50);
+            compare(find("list").count, 2);
+        }
+
         function test_reminders() {
             compare(find("tab", 2).text, "Reminders");
             compare(find("badge", 1).text, "2");
@@ -305,7 +362,7 @@ Item {
         function test_work_profile() {
             // The remembered tab does not exist here, so the first one shows.
             shard.content = { profile: { choice: "work", launchpad: "personal" }, tabs: [
-                { name: "work", kind: "list", label: "Tasks", count: 1, url: "", completed: 0, empty: "", inboxes: [{ name: "work", label: "Work" }], rows: [window.task("w", {}, "work")] },
+                { name: "work", kind: "list", label: "Tasks", count: 1, url: "", empty: "", inboxes: [{ name: "work", label: "Work" }], rows: [window.task("w", {}, "work")] },
                 { name: "sessions", kind: "list", label: "Sessions", count: 1, empty: "", rows: [
                     { type: "session", title: "Thing", next: "Merge it", links: [{ label: "Open note", url: "obsidian://x" }, { label: "app#7", url: "https://x" }] }
                 ] }

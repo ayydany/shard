@@ -18,6 +18,13 @@ PlasmaExtras.Representation {
     // Before the first answer, assume there will be something to add to.
     readonly property bool canAdd: current === null || (current.inboxes?.length ?? 0) > 0
 
+    // The tag that was clicked, in lower case. It only counts on a page that has it,
+    // so clearing or ticking away the last one shows everything again.
+    property string pickedTag: ""
+    readonly property string tag: (current?.rows ?? []).some(row => row.type === "task" && list.hasTag(row.task, pickedTag)) ? pickedTag : ""
+    // The inboxes here with something to clear.
+    readonly property var clearable: (current?.inboxes ?? []).filter(inbox => tag ? inbox.doneTags?.includes(tag) : inbox.completed > 0)
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * 20
     Layout.preferredWidth: Kirigami.Units.gridUnit * 26
     Layout.minimumHeight: Kirigami.Units.gridUnit * 18
@@ -100,17 +107,35 @@ PlasmaExtras.Representation {
                     }
                 }
                 PlasmaComponents.ToolButton {
+                    id: clear
+
                     Layout.alignment: Qt.AlignTop
-                    display: PlasmaComponents.AbstractButton.IconOnly
                     icon.name: "edit-clear-all"
                     objectName: "clear"
-                    text: "Clear completed"
-                    visible: (view.current?.completed ?? 0) > 0
-                    onClicked: view.shard.actions.clearCompleted(view.current.name)
+                    text: "Clear done"
+                    visible: view.clearable.length > 0
+                    // Undo covers one inbox, so with two of them it asks which.
+                    onClicked: view.clearable.length > 1 ? clearMenu.popup(clear, 0, clear.height)
+                        : view.shard.actions.clearCompleted(view.clearable[0].name, view.tag)
 
                     PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    PlasmaComponents.ToolTip.text: `Clear ${view.current?.completed} completed`
+                    PlasmaComponents.ToolTip.text: view.tag ? `Remove completed tasks with #${view.tag}, on every day` : "Remove completed tasks, on every day"
                     PlasmaComponents.ToolTip.visible: hovered
+
+                    PlasmaComponents.Menu {
+                        id: clearMenu
+
+                        Repeater {
+                            model: view.clearable
+
+                            PlasmaComponents.MenuItem {
+                                required property var modelData
+
+                                text: modelData.label
+                                onTriggered: view.shard.actions.clearCompleted(modelData.name, view.tag)
+                            }
+                        }
+                    }
                 }
                 PlasmaComponents.ToolButton {
                     Layout.alignment: Qt.AlignTop
@@ -141,15 +166,46 @@ PlasmaExtras.Representation {
                 actions: view.shard.actions
                 inboxes: view.current?.inboxes ?? []
                 visible: view.canAdd
+                // The new task might not have the tag, and would seem to be lost.
+                onAdded: view.pickedTag = ""
+            }
+
+            RowLayout {
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
+                visible: view.tag !== ""
+
+                PlasmaComponents.Label {
+                    opacity: 0.7
+                    text: "Only"
+                }
+                TagLabel {
+                    checked: true
+                    name: view.tag
+                    objectName: "pickedTag"
+                    onClicked: view.pickedTag = ""
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                PlasmaComponents.ToolButton {
+                    objectName: "showAll"
+                    text: "Show all"
+                    onClicked: view.pickedTag = ""
+                }
             }
 
             RowList {
+                id: list
+
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 actions: view.shard.actions
                 tab: view.ofKind("list")
+                tag: view.tag
                 visible: view.kind === "list"
                 onOpenTab: name => view.shard.setTab(name)
+                onPickTag: name => view.pickedTag = name.toLowerCase()
             }
             JournalPage {
                 id: journal

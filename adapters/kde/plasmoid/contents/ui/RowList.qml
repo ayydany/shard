@@ -16,7 +16,16 @@ PlasmaComponents.ScrollView {
     // The one task being edited: { id, draft }.
     property var editing: null
 
+    // Shows only the tasks with this tag, or everything when it is empty.
+    property string tag: ""
+
     signal openTab(string name)
+    signal pickTag(string name)
+
+    // Like Obsidian, this does not tell #Home from #home.
+    function hasTag(task, tag) {
+        return task.tags.some(name => name.toLowerCase() === tag) || task.children.some(child => hasTag(child, tag));
+    }
 
     // The tab's rows, with the subtasks of opened tasks between them.
     readonly property var rows: {
@@ -27,7 +36,11 @@ PlasmaComponents.ScrollView {
                 row.task.children.forEach(task => add(Object.assign({}, row, { task, tag: "" }), depth + 1));
             }
         };
-        (tab?.rows ?? []).forEach(row => add(row, 0));
+        const all = tab?.rows ?? [];
+        // A heading stays while there is still a task under it.
+        const tagged = all.filter(row => row.type === "heading" || row.type === "task" && hasTag(row.task, tag))
+            .filter((row, i, kept) => row.type === "task" || kept[i + 1]?.type === "task");
+        (tag ? tagged : all).forEach(row => add(row, 0));
         // Rows between two headings share one card.
         const inCard = row => row !== undefined && !["heading", "note", "clear"].includes(row.type);
         rows.forEach((row, i) => {
@@ -153,6 +166,7 @@ PlasmaComponents.ScrollView {
             task: row.task
             onEdit: draft => view.editing = draft === null ? null : { id: row.task.id, draft }
             onPickDay: picker.openFor(day => view.actions.moveTask(row.inbox, row.task.id, day))
+            onPickTag: name => view.pickTag(name)
             onToggleOpen: view.openTasks = Object.assign({}, view.openTasks, { [row.task.id]: !open })
         }
     }

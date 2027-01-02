@@ -54,8 +54,9 @@ QtObject {
         change(["move", "--profile", inbox, task, day], "Task moved");
     }
 
-    function clearCompleted(inbox) {
-        change(["clear", "--profile", inbox], "Completed tasks cleared");
+    // Without a tag it clears every completed task.
+    function clearCompleted(inbox, tag) {
+        change(["clear", "--profile", inbox].concat(tag ? ["--tag", tag] : []), tag ? `Completed #${tag} tasks cleared` : "Completed tasks cleared");
     }
 
     function dismiss(reminder) {

@@ -15,6 +15,8 @@ ColumnLayout {
     required property var inboxes
     property string day: "today"
     property string inbox: ""
+    signal added()
+
     readonly property string target: inboxes.some(entry => entry.name === inbox) ? inbox : inboxes[0]?.name ?? ""
     readonly property bool filled: field.text.trim() !== ""
 
@@ -29,6 +31,7 @@ ColumnLayout {
             actions.addTask(target, field.text.trim(), day, () => {
                 field.clear();
                 day = "today";
+                added();
             });
         }
     }

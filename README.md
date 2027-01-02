@@ -16,7 +16,7 @@
 ## Features
 
 - **Today:** what is due, what needs attention and whether you wrote in the journal.
-- **Tasks:** add, edit, tick, move, delete and clear, with undo.
+- **Tasks:** add, edit, tick, move, delete and clear, with undo. Click a `#tag` to see only its tasks, and **Clear done** then clears only those.
 - **Alarms, on KDE:** put a time in a task, like `Call the bank 15:30`, and it rings on that day until you press Done or Snooze.
 - **Journal and reminders:** write to the daily note, and see the vault's own reminders.
 - **Panel icon:** dimmed when all is quiet, yellow for a warning, red when urgent. Today's tasks scroll beside it.

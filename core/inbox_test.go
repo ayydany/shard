@@ -136,11 +136,22 @@ func TestUndoNeverOverwritesNewerChanges(t *testing.T) {
 
 func TestClear(t *testing.T) {
 	f := setUp(t)
-	if f.done(f.inbox.Clear()) == "" {
+	if f.done(f.inbox.Clear("")) == "" {
 		t.Fatal("no token")
 	}
 	equal(t, f.read(f.note), strings.Replace(sampleNote, "- [x] Finished [[Some/Note|Note]] #claude\n\t- [ ] Loose end\n", "", 1))
-	equal(t, f.done(f.inbox.Clear()), "")
+	equal(t, f.done(f.inbox.Clear("")), "")
+}
+
+func TestClearByTag(t *testing.T) {
+	f := setUp(t)
+	f.write(f.note, "- [x] A #Home\n- [x] B\n\t- [x] C #home\n- [x] D #homely\n- [ ] E #home\n- [x] F #work\n")
+	found, err := f.inbox.Snapshot(today)
+	f.ok(err)
+	equal(t, []any{found.Completed, found.DoneTags}, []any{4, []string{"home", "homely", "work"}})
+	equal(t, f.done(f.inbox.Clear("nope")), "")
+	f.done(f.inbox.Clear("#HOME"))
+	equal(t, f.read(f.note), "- [x] D #homely\n- [ ] E #home\n- [x] F #work\n")
 }
 
 func TestKeepsWindowsLineEndingsAndMode(t *testing.T) {
