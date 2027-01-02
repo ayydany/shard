@@ -161,9 +161,9 @@ func TestKeepsWindowsLineEndingsAndMode(t *testing.T) {
 	f.ok(os.Chmod(f.note, 0o640))
 	f.done(f.inbox.SetDone(f.id("Old task", 0), true))
 	equal(t, f.read(f.note), windows(strings.Replace(sampleNote, "[ ] Old", "[x] Old", 1)))
-	info, err := os.Stat(f.note)
-	f.ok(err)
-	equal(t, info.Mode().Perm(), 0o640)
+	if info, err := os.Stat(f.note); err != nil || filepath.Separator == '/' && info.Mode().Perm() != 0o640 {
+		t.Fatal(info, err)
+	}
 	left, err := filepath.Glob(filepath.Join(filepath.Dir(f.note), ".*"))
 	f.ok(err)
 	equal(t, len(left), 0)

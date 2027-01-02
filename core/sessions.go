@@ -5,16 +5,12 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -27,7 +23,7 @@ var (
 	sessionID    = regexp.MustCompile(`^[0-9A-Za-z-]{8,64}$`)
 	yamlPair     = regexp.MustCompile(`^([` + word + `-]+):(?:[` + spaces + `]+(.*))?$`)
 	yamlBlock    = regexp.MustCompile(`^[>|][+-]?$`)
-	shells       = []string{"sh", "bash", "zsh", "dash", "fish"}
+	shells       = []string{"sh", "bash", "zsh", "dash", "fish", "cmd", "powershell", "pwsh"}
 	// These get their answer added to their input, so only the name can be compared.
 	askingTools    = []string{"AskUserQuestion", "ExitPlanMode"}
 	waitingNotices = []string{"permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input"}
@@ -243,21 +239,16 @@ func liveDir() (string, error) {
 var claudePID = func() int {
 	pid := os.Getppid()
 	for range 4 {
-		out, _ := exec.Command("ps", "-o", "ppid=,comm=", "-p", strconv.Itoa(pid)).Output()
-		parent, name, found := strings.Cut(strings.TrimSpace(string(out)), " ")
+		name, parent, found := processInfo(pid)
 		if !found {
 			return 0
 		}
-		if !slices.Contains(shells, strings.TrimLeft(filepath.Base(strings.TrimSpace(name)), "-")) {
+		if !slices.Contains(shells, strings.TrimSuffix(strings.TrimLeft(filepath.Base(name), "-"), ".exe")) {
 			return pid
 		}
-		pid, _ = strconv.Atoi(parent)
+		pid = parent
 	}
 	return 0
-}
-
-func alive(pid int) bool {
-	return pid <= 0 || !errors.Is(syscall.Kill(pid, 0), syscall.ESRCH)
 }
 
 // LiveSessions returns the sessions still running here, by ID. Files left by a

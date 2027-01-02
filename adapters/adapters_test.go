@@ -25,7 +25,7 @@ func TestLinux(t *testing.T) {
 }
 
 func TestUnknownSystemIsRefused(t *testing.T) {
-	if _, err := For("windows"); err == nil {
+	if _, err := For("plan9"); err == nil {
 		t.Fatal("accepted")
 	}
 }

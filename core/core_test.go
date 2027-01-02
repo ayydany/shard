@@ -159,7 +159,7 @@ func TestFindVault(t *testing.T) {
 	// The first one in the file wins, so the order has to hold.
 	second := filepath.Join(f.root, "Second")
 	f.ok(os.MkdirAll(filepath.Join(second, inboxDir), 0o755))
-	f.write(config, `{"vaults": {"z": {"path": "/nowhere"}, "y": {"path": "`+f.vault+`"}, "a": {"path": "`+second+`"}}}`)
+	f.write(config, `{"vaults": {"z": {"path": "/nowhere"}, "y": {"path": "`+filepath.ToSlash(f.vault)+`"}, "a": {"path": "`+filepath.ToSlash(second)+`"}}}`)
 	found, err := FindVault(config)
 	f.ok(err)
 	equal(t, found, f.vault)

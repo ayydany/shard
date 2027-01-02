@@ -142,7 +142,12 @@ func commands(stdin io.Reader, stdout io.Writer) []command {
 				}
 				return inbox.Add(text, today)
 			})},
-		{"alarms", "ring for tasks with a time that has come", nil, nil, func(call) error { return ringAlarms() }},
+		{"alarms", "ring for tasks with a time that has come", nil,
+			[]option{{"as", "ring", "ring, or json to print them for a view that rings by itself", []string{"ring", "json"}}},
+			func(call call) error { return ringAlarms(stdout, call.options["as"] == "json") }},
+		{"snooze", "ring for a task again in 10 minutes", []string{"id"}, []option{profile}, func(call call) error {
+			return core.Alarm{Inbox: call.options["profile"], ID: call.args[0]}.Snooze(time.Now())
+		}},
 		{"ring", "show a task's alarm and wait for an answer", []string{"id"}, []option{profile}, func(call call) error {
 			return ring(core.Alarm{Inbox: call.options["profile"], ID: call.args[0]})
 		}},
@@ -329,7 +334,7 @@ func openClaude(folder string, args ...string) error {
 
 // ringAlarms leaves every alarm to its own process, because each waits for an
 // answer and the widget can't.
-func ringAlarms() error {
+func ringAlarms(out io.Writer, asJSON bool) error {
 	vault, err := findVault()
 	if err != nil {
 		return err
@@ -337,6 +342,9 @@ func ringAlarms() error {
 	due, err := core.TakeAlarms(vault, time.Now())
 	if err != nil {
 		return err
+	}
+	if asJSON {
+		return printAlarms(out, vault, due)
 	}
 	self, err := os.Executable()
 	if err != nil {
@@ -347,6 +355,25 @@ func ringAlarms() error {
 		problems = append(problems, adapters.Detach([]string{self, "ring", "--profile", alarm.Inbox, alarm.ID}))
 	}
 	return errors.Join(problems...)
+}
+
+func printAlarms(out io.Writer, vault string, due []core.Alarm) error {
+	type shown struct {
+		core.Alarm
+		Title string `json:"title"`
+		Text  string `json:"text"`
+	}
+	all := []shown{}
+	for _, alarm := range due {
+		title, text, err := alarm.Text(vault)
+		if err != nil {
+			return err
+		}
+		if text != "" {
+			all = append(all, shown{alarm, title, text})
+		}
+	}
+	return printJSON(out, all)
 }
 
 func ring(alarm core.Alarm) error {

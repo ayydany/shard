@@ -5,10 +5,10 @@ import (
 	"errors"
 	"io/fs"
 	"os/exec"
-	"syscall"
 
 	"github.com/ayydany/shard/adapters/kde"
 	"github.com/ayydany/shard/adapters/macos"
+	"github.com/ayydany/shard/adapters/windows"
 	"github.com/ayydany/shard/core"
 )
 
@@ -34,6 +34,8 @@ func For(system string) (Adapter, error) {
 		return macos.Adapter{}, nil
 	case "linux":
 		return kde.Adapter{}, nil
+	case "windows":
+		return windows.Adapter{}, nil
 	}
 	return nil, core.Problemf("Shard has no adapter for %s yet.", system)
 }
@@ -41,7 +43,7 @@ func For(system string) (Adapter, error) {
 // Detach starts a command that outlives this one.
 func Detach(command []string) error {
 	run := exec.Command(command[0], command[1:]...)
-	run.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	run.SysProcAttr = detached()
 	return run.Start()
 }
 

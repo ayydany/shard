@@ -73,3 +73,14 @@ func TestHookIsSilentEvenOnBadInput(t *testing.T) {
 		}
 	}
 }
+
+func TestAlarmsAsJSON(t *testing.T) {
+	setUp(t)
+	// Nothing rings on the first look, and a view needs a list either way.
+	if code, out, err := try("", "alarms", "--as", "json"); code != 0 || out != "[]\n" {
+		t.Fatal(code, out, err)
+	}
+	if code, out, err := try("", "snooze", "--profile", "work", "gone"); code != 0 || out+err != "" {
+		t.Fatal(code, out, err)
+	}
+}

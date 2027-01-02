@@ -3,6 +3,7 @@ package kde
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -10,6 +11,9 @@ import (
 )
 
 func TestRing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a shell script")
+	}
 	folder := t.TempDir()
 	typed := filepath.Join(folder, "typed")
 	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + typed + "'\necho snooze\n"

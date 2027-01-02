@@ -5,7 +5,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-go build -o bin/shard ./cmd/shard
+go build -o bin/ ./cmd/shard
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
