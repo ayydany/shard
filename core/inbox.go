@@ -320,14 +320,31 @@ func (b Inbox) Move(id string, date time.Time) (string, error) {
 	})
 }
 
-// Clear has the same rule as the vault's own clear_completed_tasks.js: a ticked
-// task goes together with everything under it.
-func (b Inbox) Clear() (string, error) {
+// clearable has the same rule as the vault's own clear_completed_tasks.js: a
+// ticked task goes together with everything under it.
+func (t *Task) clearable() bool { return t.Done && t.indent == 0 }
+
+// allTags are the tags of a task and everything under it, in lower case, because
+// Obsidian does not tell #Home from #home.
+func (t *Task) allTags() []string {
+	var tags []string
+	for _, tag := range render(t.Text, "").Tags {
+		tags = append(tags, strings.ToLower(tag))
+	}
+	for _, child := range t.children {
+		tags = append(tags, child.allTags()...)
+	}
+	return tags
+}
+
+// Clear removes the ticked tasks, or with a tag only the ones that have it.
+func (b Inbox) Clear(tag string) (string, error) {
+	tag = strings.ToLower(strings.TrimPrefix(tag, "#"))
 	return b.change(func(lines []string) ([]string, error) {
 		var finished []*Task
 		for _, section := range parseInbox(lines) {
 			for _, task := range section.tasks {
-				if task.Done && task.indent == 0 {
+				if task.clearable() && (tag == "" || slices.Contains(task.allTags(), tag)) {
 					finished = append(finished, task)
 				}
 			}
@@ -381,13 +398,14 @@ type Group struct {
 type Snapshot struct {
 	URL       string
 	Due       int
-	Completed int
+	Completed int      // how many tasks Clear would remove
+	DoneTags  []string // the tags that Clear would find among them
 	Groups    []Group
 }
 
 // Snapshot reads the inbox, with the days in order and undated tasks last.
 func (b Inbox) Snapshot(today time.Time) (Snapshot, error) {
-	out := Snapshot{URL: noteURL(b.vault, b.note)}
+	out := Snapshot{URL: noteURL(b.vault, b.note), DoneTags: []string{}}
 	lines, err := b.lines()
 	if err != nil {
 		return out, err
@@ -428,12 +446,16 @@ func (b Inbox) Snapshot(today time.Time) (Snapshot, error) {
 		}
 		out.Groups[at].Tasks = append(out.Groups[at].Tasks, export(section.tasks, date)...)
 		for _, task := range section.tasks {
-			if task.Done {
+			if task.clearable() {
 				out.Completed++
-			} else if !section.date.After(today) {
+				out.DoneTags = append(out.DoneTags, task.allTags()...)
+			}
+			if !task.Done && !section.date.After(today) {
 				out.Due++
 			}
 		}
 	}
+	slices.Sort(out.DoneTags)
+	out.DoneTags = slices.Compact(out.DoneTags)
 	return out, nil
 }

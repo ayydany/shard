@@ -20,6 +20,8 @@ type Adapter interface {
 	TerminalCommand(folder string, claudeArgs []string) []string
 	// Ask shows a one-line dialog. The answer is empty when cancelled.
 	Ask(prompt string) (string, error)
+	// Ring shows an alarm until someone answers it.
+	Ring(title, text string) (core.Answer, error)
 	// SessionsChanged hears that a Claude session has a new state, and maybe
 	// something to notify about.
 	SessionsChanged(title, notice string) error
@@ -36,12 +38,16 @@ func For(system string) (Adapter, error) {
 	return nil, core.Problemf("Shard has no adapter for %s yet.", system)
 }
 
-// OpenClaude starts Claude in its own terminal, which outlives this command.
-func OpenClaude(adapter Adapter, folder string, claudeArgs ...string) error {
-	command := adapter.TerminalCommand(folder, claudeArgs)
+// Detach starts a command that outlives this one.
+func Detach(command []string) error {
 	run := exec.Command(command[0], command[1:]...)
 	run.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	err := run.Start()
+	return run.Start()
+}
+
+// OpenClaude starts Claude in its own terminal, which outlives this command.
+func OpenClaude(adapter Adapter, folder string, claudeArgs ...string) error {
+	err := Detach(adapter.TerminalCommand(folder, claudeArgs))
 	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
 		return core.Problem("No supported terminal was found.")
 	}

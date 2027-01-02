@@ -16,7 +16,8 @@
 ## Features
 
 - **Today:** what is due, what needs attention and whether you wrote in the journal.
-- **Tasks:** add, edit, tick, move, delete and clear, with undo.
+- **Tasks:** add, edit, tick, move, delete and clear, with undo. Click a `#tag` to see only its tasks, and **Clear done** then clears only those.
+- **Alarms, on KDE:** put a time in a task, like `Call the bank 15:30`, and it rings on that day until you press Done or Snooze.
 - **Journal and reminders:** write to the daily note, and see the vault's own reminders.
 - **Panel icon:** dimmed when all is quiet, yellow for a warning, red when urgent. Today's tasks scroll beside it.
 - **Work sessions:** what comes next in each, which ones wait for an answer, and a way to resume them.
@@ -53,6 +54,7 @@ shard --help
 ## Good to know
 
 - Tasks and the journal work with Obsidian closed. Reminders need it open to update.
+- Alarms need the widget or the window to be running. One that passes while the computer is asleep or off rings later that day.
 - Undo covers the latest change to an inbox, and refuses if the tasks have changed since.
 - Shard finds the vault by its `00 Inbox` folder. Set `SHARD_VAULT` to use another one, and `SHARD_REPOS` for where Claude opens inbox tasks.
 - To remove the Claude Code hooks, run `shard hooks remove`.

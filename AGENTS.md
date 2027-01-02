@@ -34,6 +34,8 @@ journal on Linux, and a SwiftBar menu for Claude work sessions on the work Mac. 
 - Views change the vault only through `Actions.qml`.
 - Every inbox change goes through `Inbox.change`, which keeps what `undo` needs.
   Undo must refuse rather than overwrite a newer edit.
+- `core/alarms.go` decides what rings. Each alarm must ring once, even with the
+  widget and the window both asking, so only `TakeAlarms` hands them out.
 - Lists in the JSON must be `[]` when empty, never `null`. The widget loops over
   them without checking.
 - Task IDs must stay the same between versions, and JSON output must be identical

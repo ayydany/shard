@@ -174,11 +174,12 @@ func staleText(facts Facts) string {
 
 // --- Rows ---
 
-// choices is where a new task can go. The first is the default.
+// choices is where a new task can go, and what can be cleared there. The first is
+// the default.
 func choices(inboxes ...namedInbox) []view {
 	found := []view{}
 	for _, inbox := range inboxes {
-		found = append(found, view{"name": inbox.name, "label": inbox.label})
+		found = append(found, view{"name": inbox.name, "label": inbox.label, "completed": inbox.Completed, "doneTags": inbox.DoneTags})
 	}
 	return found
 }
@@ -212,7 +213,7 @@ func (o overview) inboxTab(inbox namedInbox) view {
 	}
 	// No count: the Today tab beside it already has one.
 	return view{"name": inbox.name, "kind": "list", "label": label,
-		"count": 0, "completed": inbox.Completed, "url": inbox.URL, "inboxes": choices(inbox),
+		"count": 0, "url": inbox.URL, "inboxes": choices(inbox),
 		"rows": rows, "empty": "Nothing in this inbox",
 		"title": inbox.label + " tasks", "subtitle": amount(open, "open task")}
 }

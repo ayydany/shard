@@ -122,16 +122,38 @@ func seconds(moment time.Time) float64 { return float64(moment.UnixNano()) / 1e9
 
 func moment(seconds float64) time.Time { return time.Unix(0, int64(seconds*1e9)) }
 
+func readFacts(file string) cachedFacts {
+	var cached cachedFacts
+	if data, err := os.ReadFile(file); err != nil || json.Unmarshal(data, &cached) != nil {
+		return cachedFacts{}
+	}
+	return cached
+}
+
+// launchpadProfile is Launchpad's own rule.
+func (c cachedFacts) launchpadProfile() string {
+	if c.Profile == "work" {
+		return "work"
+	}
+	return "personal"
+}
+
+// lastProfile does not ask Obsidian.
+func lastProfile() string {
+	file, err := statePath("obsidian.json")
+	if err != nil {
+		return "personal"
+	}
+	return readFacts(file).launchpadProfile()
+}
+
 // Load asks Obsidian again when the last answer is older than maxAge seconds.
 func (o Obsidian) Load(maxAge float64, now time.Time) (Facts, error) {
 	file, err := statePath("obsidian.json")
 	if err != nil {
 		return Facts{}, err
 	}
-	var cached cachedFacts
-	if data, err := os.ReadFile(file); err != nil || json.Unmarshal(data, &cached) != nil {
-		cached = cachedFacts{}
-	}
+	cached := readFacts(file)
 	wait := maxAge
 	if cached.Error != "" {
 		wait = retry
@@ -157,10 +179,7 @@ func (o Obsidian) Load(maxAge float64, now time.Time) (Facts, error) {
 		}
 	}
 
-	out := Facts{Briefing: map[string]Rendered{}, Profile: "personal", Error: cached.Error}
-	if cached.Profile == "work" { // Launchpad's own rule
-		out.Profile = "work"
-	}
+	out := Facts{Briefing: map[string]Rendered{}, Profile: cached.launchpadProfile(), Error: cached.Error}
 	for _, item := range cached.Reminders {
 		level := item.Type
 		if !slices.Contains(levels, level) {

@@ -22,6 +22,7 @@ RowLayout {
     signal toggleOpen()
     signal edit(var draft)
     signal pickDay()
+    signal pickTag(string name)
 
     function save() {
         const text = field.text.trim();
@@ -80,27 +81,49 @@ RowLayout {
         onToggled: row.actions.setDone(row.inbox, row.task.id, checked)
     }
 
-    PlasmaComponents.Label {
-        id: label
-
+    ColumnLayout {
         Layout.bottomMargin: Kirigami.Units.smallSpacing
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.smallSpacing
-        font.strikeout: row.task.done
-        linkColor: Kirigami.Theme.linkColor
         opacity: row.task.done ? 0.6 : 1
-        text: row.task.html
-        textFormat: Text.RichText
+        spacing: Kirigami.Units.smallSpacing
         visible: row.draft === null
-        wrapMode: Text.Wrap
-        onLinkActivated: link => Qt.openUrlExternally(link)
 
-        TapHandler {
-            onDoubleTapped: row.edit(row.task.text)
+        PlasmaComponents.Label {
+            id: label
+
+            Layout.fillWidth: true
+            font.strikeout: row.task.done
+            linkColor: Kirigami.Theme.linkColor
+            text: row.task.html
+            textFormat: Text.RichText
+            wrapMode: Text.Wrap
+            onLinkActivated: link => Qt.openUrlExternally(link)
+
+            TapHandler {
+                onDoubleTapped: row.edit(row.task.text)
+            }
+
+            HoverHandler {
+                cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+            }
         }
+        Flow {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: row.task.tags.length > 0
 
-        HoverHandler {
-            cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+            Repeater {
+                model: row.task.tags
+
+                TagLabel {
+                    required property string modelData
+
+                    name: modelData
+                    objectName: "tag"
+                    onClicked: row.pickTag(modelData)
+                }
+            }
         }
     }
 
