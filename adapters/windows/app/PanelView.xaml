@@ -11,7 +11,7 @@
     </Grid.ColumnDefinitions>
 
     <DockPanel Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-      <ContentControl x:Name="ProfilePlace" DockPanel.Dock="Bottom" Margin="8" Focusable="False" />
+      <ContentControl x:Name="ProfilePlace" DockPanel.Dock="Bottom" Margin="8" HorizontalAlignment="Center" Focusable="False" />
       <StackPanel x:Name="Sidebar" Margin="8" />
     </DockPanel>
 

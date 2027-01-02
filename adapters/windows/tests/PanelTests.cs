@@ -202,6 +202,27 @@ public class PanelTests
         });
     }
 
+    /// <summary>Shows a real notification, so this only runs where SHARD_TOAST is set.</summary>
+    [Fact]
+    public void AlarmReachesWindows()
+    {
+        if (Environment.GetEnvironmentVariable("SHARD_TOAST") is not { Length: > 0 })
+        {
+            return;
+        }
+        const string name = "ayydany.Shard.Tests";
+        var helper = new FakeHelper("") { Alarms = """[{"inbox":"work","id":"x","title":"Task for 15:30","text":"Fish"}]""" };
+        Ui.Run(() =>
+        {
+            var backend = new Backend(helper);
+            _ = new Alarms(backend, name).Look();
+            Assert.Equal("", backend.Error);
+        });
+        var history = Windows.UI.Notifications.ToastNotificationManager.History;
+        Assert.True(SpinWait.SpinUntil(() => history.GetHistory(name).Count == 1, 5000));
+        history.Clear(name);
+    }
+
     [Fact]
     public void TrayTipFits()
     {

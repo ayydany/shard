@@ -107,6 +107,7 @@ jobs:
         env:
           SHARD_LIST: ${{ runner.temp }}/list.json
           SHARD_PICTURES: ${{ github.workspace }}/dist/pictures
+          SHARD_TOAST: 1
         run: dotnet test adapters/windows/tests
 
       - name: Install it, twice, and see that it keeps running

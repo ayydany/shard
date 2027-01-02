@@ -373,7 +373,7 @@ public partial class PanelView : UserControl
         {
             var icon = Glyph(glyph);
             icon.Margin = new(0, 2, 10, 0);
-            icon.VerticalAlignment = VerticalAlignment.Top;
+            icon.VerticalAlignment = row.Type == "link" ? VerticalAlignment.Center : VerticalAlignment.Top;
             if (brush != null)
             {
                 icon.SetResourceReference(TextBlock.ForegroundProperty, brush);
@@ -734,6 +734,7 @@ public partial class PanelView : UserControl
         "reminders" => "\uEA8F",
         "journal" => "\uE70F",
         "sessions" => "\uE8BD",
+        "work" => "\uE821",
         _ => "\uE73A",
     };
 
